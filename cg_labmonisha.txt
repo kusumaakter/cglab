@@ -1,0 +1,838 @@
+QUESTION 1: DIRECT LINE EQUATION AND DDA LINE DRAWING
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+#include <algorithm>
+using namespace std;
+
+void equationLine(int xa, int ya, int xb, int yb)
+{
+    int dx = xb - xa;
+    int dy = yb - ya;
+
+    if (dx == 0)
+    {
+        int low = min(ya, yb);
+        int high = max(ya, yb);
+
+        for (int row = low; row <= high; row++)
+            putpixel(xa, row, YELLOW);
+
+        return;
+    }
+
+    double slope = (double)dy / dx;
+    double intercept = ya - slope * xa;
+
+    if (abs(dx) >= abs(dy))
+    {
+        int first = min(xa, xb);
+        int last = max(xa, xb);
+
+        for (int col = first; col <= last; col++)
+        {
+            int row = round(slope * col + intercept);
+            putpixel(col, row, YELLOW);
+        }
+    }
+    else
+    {
+        int first = min(ya, yb);
+        int last = max(ya, yb);
+
+        for (int row = first; row <= last; row++)
+        {
+            int col = round((row - intercept) / slope);
+            putpixel(col, row, YELLOW);
+        }
+    }
+}
+
+void ddaLine(int xa, int ya, int xb, int yb)
+{
+    int deltaX = xb - xa;
+    int deltaY = yb - ya;
+    int steps = max(abs(deltaX), abs(deltaY));
+
+    if (steps == 0)
+    {
+        putpixel(xa, ya, CYAN);
+        return;
+    }
+
+    double moveX = (double)deltaX / steps;
+    double moveY = (double)deltaY / steps;
+    double currentX = xa;
+    double currentY = ya;
+
+    for (int count = 0; count <= steps; count++)
+    {
+        putpixel(round(currentX), round(currentY), CYAN);
+        currentX += moveX;
+        currentY += moveY;
+    }
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    int ax, ay, bx, by, option;
+
+    cout << "Enter starting point: ";
+    cin >> ax >> ay;
+    cout << "Enter ending point: ";
+    cin >> bx >> by;
+
+    cout << "\n1. Direct equation\n2. DDA\n3. Both\nChoice: ";
+    cin >> option;
+
+    cleardevice();
+
+    if (option == 1 || option == 3)
+        equationLine(ax, ay, bx, by);
+
+    if (option == 2 || option == 3)
+        ddaLine(ax, ay, bx, by);
+
+    if (option < 1 || option > 3)
+        cout << "Invalid option.";
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 2: BRESENHAM LINE DRAWING
+
+#include <graphics.h>
+#include <iostream>
+#include <algorithm>
+using namespace std;
+
+void drawBresenham(int xa, int ya, int xb, int yb)
+{
+    bool steep = abs(yb - ya) > abs(xb - xa);
+
+    if (steep)
+    {
+        swap(xa, ya);
+        swap(xb, yb);
+    }
+
+    if (xa > xb)
+    {
+        swap(xa, xb);
+        swap(ya, yb);
+    }
+
+    int dx = xb - xa;
+    int dy = abs(yb - ya);
+    int stepY = (ya < yb) ? 1 : -1;
+    int decision = 2 * dy - dx;
+    int currentY = ya;
+
+    for (int currentX = xa; currentX <= xb; currentX++)
+    {
+        if (steep)
+            putpixel(currentY, currentX, YELLOW);
+        else
+            putpixel(currentX, currentY, YELLOW);
+
+        if (decision >= 0)
+        {
+            currentY += stepY;
+            decision -= 2 * dx;
+        }
+
+        decision += 2 * dy;
+    }
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    int xStart, yStart, xFinish, yFinish;
+
+    cout << "Starting coordinate: ";
+    cin >> xStart >> yStart;
+    cout << "Ending coordinate: ";
+    cin >> xFinish >> yFinish;
+
+    drawBresenham(xStart, yStart, xFinish, yFinish);
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 3: CIRCLE DRAWING USING SYMMETRIC POINT, POLYNOMIAL AND TRIGONOMETRIC METHODS
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+void axes()
+{
+    setcolor(WHITE);
+    line(0, getmaxy() / 2, getmaxx(), getmaxy() / 2);
+    line(getmaxx() / 2, 0, getmaxx() / 2, getmaxy());
+}
+
+void eightPoints(int centerX, int centerY, int px, int py, int color)
+{
+    putpixel(centerX + px, centerY - py, color);
+    putpixel(centerX - px, centerY - py, color);
+    putpixel(centerX + px, centerY + py, color);
+    putpixel(centerX - px, centerY + py, color);
+    putpixel(centerX + py, centerY - px, color);
+    putpixel(centerX - py, centerY - px, color);
+    putpixel(centerX + py, centerY + px, color);
+    putpixel(centerX - py, centerY + px, color);
+}
+
+void symmetricCircle(int cx, int cy, int radius)
+{
+    int px = 0;
+    int py = radius;
+
+    while (px <= py)
+    {
+        eightPoints(cx, cy, px, py, YELLOW);
+        px++;
+        py = round(sqrt(radius * radius - px * px));
+    }
+}
+
+void polynomialCircle(int cx, int cy, int radius)
+{
+    int limit = radius / sqrt(2.0);
+
+    for (int px = 0; px <= limit; px++)
+    {
+        int py = round(sqrt(radius * radius - px * px));
+        eightPoints(cx, cy, px, py, CYAN);
+    }
+}
+
+void trigCircle(int cx, int cy, int radius)
+{
+    const double pi = acos(-1.0);
+
+    for (int degree = 0; degree <= 45; degree++)
+    {
+        double theta = degree * pi / 180.0;
+        int px = round(radius * cos(theta));
+        int py = round(radius * sin(theta));
+        eightPoints(cx, cy, px, py, GREEN);
+    }
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    int userX, userY, radius, method;
+
+    cout << "Circle center (x y): ";
+    cin >> userX >> userY;
+    cout << "Radius: ";
+    cin >> radius;
+
+    if (radius <= 0)
+    {
+        cout << "Radius must be greater than zero.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    int centerX = getmaxx() / 2 + userX;
+    int centerY = getmaxy() / 2 - userY;
+
+    axes();
+
+    cout << "\n1. Symmetric point\n2. Polynomial\n3. Trigonometric\nSelect method: ";
+    cin >> method;
+
+    switch (method)
+    {
+        case 1: symmetricCircle(centerX, centerY, radius); break;
+        case 2: polynomialCircle(centerX, centerY, radius); break;
+        case 3: trigCircle(centerX, centerY, radius); break;
+        default: cout << "Invalid method.";
+    }
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 4: BRESENHAM CIRCLE DRAWING
+
+#include <graphics.h>
+#include <iostream>
+using namespace std;
+
+void coordinateAxes()
+{
+    setcolor(WHITE);
+    line(0, getmaxy() / 2, getmaxx(), getmaxy() / 2);
+    line(getmaxx() / 2, 0, getmaxx() / 2, getmaxy());
+}
+
+void circleSymmetry(int cx, int cy, int x, int y)
+{
+    putpixel(cx + x, cy - y, YELLOW);
+    putpixel(cx - x, cy - y, YELLOW);
+    putpixel(cx + x, cy + y, YELLOW);
+    putpixel(cx - x, cy + y, YELLOW);
+    putpixel(cx + y, cy - x, YELLOW);
+    putpixel(cx - y, cy - x, YELLOW);
+    putpixel(cx + y, cy + x, YELLOW);
+    putpixel(cx - y, cy + x, YELLOW);
+}
+
+void bresenhamCircle(int cx, int cy, int radius)
+{
+    int x = 0;
+    int y = radius;
+    int decision = 3 - 2 * radius;
+
+    while (x <= y)
+    {
+        circleSymmetry(cx, cy, x, y);
+
+        if (decision < 0)
+            decision += 4 * x + 6;
+        else
+        {
+            decision += 4 * (x - y) + 10;
+            y--;
+        }
+
+        x++;
+    }
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    int originX, originY, r;
+    cout << "Center coordinate: ";
+    cin >> originX >> originY;
+    cout << "Circle radius: ";
+    cin >> r;
+
+    if (r < 1)
+    {
+        cout << "Enter a positive radius.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    int screenX = getmaxx() / 2 + originX;
+    int screenY = getmaxy() / 2 - originY;
+
+    coordinateAxes();
+    bresenhamCircle(screenX, screenY, r);
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 5: MIDPOINT CIRCLE DRAWING
+
+#include <graphics.h>
+#include <iostream>
+using namespace std;
+
+void drawReferenceAxes()
+{
+    setcolor(WHITE);
+    line(0, getmaxy() / 2, getmaxx(), getmaxy() / 2);
+    line(getmaxx() / 2, 0, getmaxx() / 2, getmaxy());
+}
+
+void plotSymmetricPixels(int cx, int cy, int x, int y)
+{
+    int sx[8] = {x, -x, x, -x, y, -y, y, -y};
+    int sy[8] = {-y, -y, y, y, -x, -x, x, x};
+
+    for (int i = 0; i < 8; i++)
+        putpixel(cx + sx[i], cy + sy[i], CYAN);
+}
+
+void midpointCircle(int cx, int cy, int radius)
+{
+    int x = 0;
+    int y = radius;
+    int p = 1 - radius;
+
+    while (x <= y)
+    {
+        plotSymmetricPixels(cx, cy, x, y);
+
+        if (p < 0)
+            p += 2 * x + 3;
+        else
+        {
+            p += 2 * (x - y) + 5;
+            y--;
+        }
+
+        x++;
+    }
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    int offsetX, offsetY, rad;
+    cout << "Input center x and y: ";
+    cin >> offsetX >> offsetY;
+    cout << "Input radius: ";
+    cin >> rad;
+
+    if (rad <= 0)
+    {
+        cout << "Invalid radius.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    int cx = getmaxx() / 2 + offsetX;
+    int cy = getmaxy() / 2 - offsetY;
+
+    drawReferenceAxes();
+    midpointCircle(cx, cy, rad);
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 6: 2D TRIANGLE TRANSFORMATIONS
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+void referenceAxes()
+{
+    setcolor(WHITE);
+    line(0, getmaxy() / 2, getmaxx(), getmaxy() / 2);
+    line(getmaxx() / 2, 0, getmaxx() / 2, getmaxy());
+}
+
+void showTriangle(double vertices[3][3], int shade)
+{
+    setcolor(shade);
+
+    for (int edge = 0; edge < 3; edge++)
+    {
+        int next = (edge + 1) % 3;
+        int xA = getmaxx() / 2 + round(vertices[edge][0]);
+        int yA = getmaxy() / 2 - round(vertices[edge][1]);
+        int xB = getmaxx() / 2 + round(vertices[next][0]);
+        int yB = getmaxy() / 2 - round(vertices[next][1]);
+        line(xA, yA, xB, yB);
+    }
+}
+
+void matrixProduct(double left[3][3], double right[3][3], double out[3][3])
+{
+    for (int row = 0; row < 3; row++)
+        for (int col = 0; col < 3; col++)
+        {
+            out[row][col] = 0;
+            for (int n = 0; n < 3; n++)
+                out[row][col] += left[row][n] * right[n][col];
+        }
+}
+
+void applyMatrix(double transform[3][3], double points[3][3], double changed[3][3])
+{
+    for (int i = 0; i < 3; i++)
+    {
+        changed[i][0] = transform[0][0] * points[i][0]
+                      + transform[0][1] * points[i][1] + transform[0][2];
+        changed[i][1] = transform[1][0] * points[i][0]
+                      + transform[1][1] * points[i][1] + transform[1][2];
+        changed[i][2] = 1;
+    }
+}
+
+void printCoordinates(double points[3][3])
+{
+    cout << "\nNew vertex positions:\n";
+    for (int i = 0; i < 3; i++)
+        cout << "Vertex " << i + 1 << ": "
+             << points[i][0] << ", " << points[i][1] << endl;
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    double triangle[3][3], updated[3][3];
+    double transform[3][3] = {};
+    int operation;
+
+    cout << "Enter three triangle vertices (x y):\n";
+    for (int i = 0; i < 3; i++)
+    {
+        cin >> triangle[i][0] >> triangle[i][1];
+        triangle[i][2] = 1;
+    }
+
+    cout << "\n1. Translate\n2. Rotate about origin\n3. Rotate about pivot\n4. Scale\nChoice: ";
+    cin >> operation;
+
+    if (operation == 1)
+    {
+        double moveX, moveY;
+        cout << "Translation values: ";
+        cin >> moveX >> moveY;
+        transform[0][0] = transform[1][1] = transform[2][2] = 1;
+        transform[0][2] = moveX;
+        transform[1][2] = moveY;
+    }
+    else if (operation == 2)
+    {
+        double degrees;
+        cout << "Angle in degrees: ";
+        cin >> degrees;
+        double angle = degrees * acos(-1.0) / 180.0;
+        transform[0][0] = cos(angle);
+        transform[0][1] = -sin(angle);
+        transform[1][0] = sin(angle);
+        transform[1][1] = cos(angle);
+        transform[2][2] = 1;
+    }
+    else if (operation == 3)
+    {
+        double pivotX, pivotY, degrees;
+        cout << "Pivot coordinate: ";
+        cin >> pivotX >> pivotY;
+        cout << "Angle in degrees: ";
+        cin >> degrees;
+
+        double angle = degrees * acos(-1.0) / 180.0;
+        double toOrigin[3][3] = {
+            {1, 0, -pivotX}, {0, 1, -pivotY}, {0, 0, 1}
+        };
+        double rotate[3][3] = {
+            {cos(angle), -sin(angle), 0},
+            {sin(angle), cos(angle), 0},
+            {0, 0, 1}
+        };
+        double back[3][3] = {
+            {1, 0, pivotX}, {0, 1, pivotY}, {0, 0, 1}
+        };
+        double temporary[3][3];
+        matrixProduct(rotate, toOrigin, temporary);
+        matrixProduct(back, temporary, transform);
+    }
+    else if (operation == 4)
+    {
+        double factorX, factorY;
+        cout << "Scaling factors: ";
+        cin >> factorX >> factorY;
+        transform[0][0] = factorX;
+        transform[1][1] = factorY;
+        transform[2][2] = 1;
+    }
+    else
+    {
+        cout << "Invalid operation.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    applyMatrix(transform, triangle, updated);
+    referenceAxes();
+    showTriangle(triangle, WHITE);
+    showTriangle(updated, YELLOW);
+    printCoordinates(updated);
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 7: COORDINATE TRANSFORMATIONS OF AXES
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+void axes()
+{
+    setcolor(WHITE);
+    line(0, getmaxy() / 2, getmaxx(), getmaxy() / 2);
+    line(getmaxx() / 2, 0, getmaxx() / 2, getmaxy());
+}
+
+void markPoint(double x, double y, int shade)
+{
+    int screenX = getmaxx() / 2 + round(x);
+    int screenY = getmaxy() / 2 - round(y);
+    setcolor(shade);
+    circle(screenX, screenY, 4);
+}
+
+bool samePoint(double ax, double ay, double bx, double by)
+{
+    return fabs(ax - bx) < 0.0001 && fabs(ay - by) < 0.0001;
+}
+
+void translateAxes(double x, double y, double tx, double ty)
+{
+    double newX = x - tx;
+    double newY = y - ty;
+    double inverseX = x + (-tx);
+    double inverseY = y + (-ty);
+
+    cout << "\nTranslation result: (" << newX << ", " << newY << ")\n";
+    cout << "Inverse object result: (" << inverseX << ", " << inverseY << ")\n";
+    cout << (samePoint(newX, newY, inverseX, inverseY) ? "Verified\n" : "Not verified\n");
+    markPoint(newX, newY, YELLOW);
+}
+
+void rotateAxes(double x, double y, double degrees)
+{
+    double angle = degrees * acos(-1.0) / 180.0;
+    double newX = x * cos(angle) + y * sin(angle);
+    double newY = -x * sin(angle) + y * cos(angle);
+
+    double inverseX = x * cos(-angle) - y * sin(-angle);
+    double inverseY = x * sin(-angle) + y * cos(-angle);
+
+    cout << "\nRotation result: (" << newX << ", " << newY << ")\n";
+    cout << "Inverse object result: (" << inverseX << ", " << inverseY << ")\n";
+    cout << (samePoint(newX, newY, inverseX, inverseY) ? "Verified\n" : "Not verified\n");
+    markPoint(newX, newY, CYAN);
+}
+
+void scaleAxes(double x, double y, double sx, double sy)
+{
+    double newX = x / sx;
+    double newY = y / sy;
+    double inverseX = x * (1.0 / sx);
+    double inverseY = y * (1.0 / sy);
+
+    cout << "\nScaling result: (" << newX << ", " << newY << ")\n";
+    cout << "Inverse object result: (" << inverseX << ", " << inverseY << ")\n";
+    cout << (samePoint(newX, newY, inverseX, inverseY) ? "Verified\n" : "Not verified\n");
+    markPoint(newX, newY, GREEN);
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    double px, py, tx = 0, ty = 0, degrees = 0, sx = 1, sy = 1;
+    int task;
+
+    cout << "Point coordinates: ";
+    cin >> px >> py;
+
+    cout << "\n1. Translate axes\n2. Rotate axes\n3. Scale axes\n4. Perform all\nChoice: ";
+    cin >> task;
+
+    if (task == 1 || task == 4)
+    {
+        cout << "Translation (tx ty): ";
+        cin >> tx >> ty;
+    }
+
+    if (task == 2 || task == 4)
+    {
+        cout << "Rotation angle: ";
+        cin >> degrees;
+    }
+
+    if (task == 3 || task == 4)
+    {
+        cout << "Scale factors: ";
+        cin >> sx >> sy;
+
+        if (sx == 0 || sy == 0)
+        {
+            cout << "Scale factors must not be zero.";
+            getch();
+            closegraph();
+            return 0;
+        }
+    }
+
+    if (task < 1 || task > 4)
+    {
+        cout << "Invalid choice.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    axes();
+    markPoint(px, py, WHITE);
+    cout << "Original point: (" << px << ", " << py << ")\n";
+
+    if (task == 1 || task == 4)
+        translateAxes(px, py, tx, ty);
+    if (task == 2 || task == 4)
+        rotateAxes(px, py, degrees);
+    if (task == 3 || task == 4)
+        scaleAxes(px, py, sx, sy);
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+QUESTION 8: RECTANGLE SHEARING
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+void drawAxes()
+{
+    setcolor(WHITE);
+    line(0, getmaxy() / 2, getmaxx(), getmaxy() / 2);
+    line(getmaxx() / 2, 0, getmaxx() / 2, getmaxy());
+}
+
+void renderRectangle(double corners[4][3], int shade)
+{
+    setcolor(shade);
+
+    for (int side = 0; side < 4; side++)
+    {
+        int next = (side + 1) % 4;
+        int x1 = getmaxx() / 2 + round(corners[side][0]);
+        int y1 = getmaxy() / 2 - round(corners[side][1]);
+        int x2 = getmaxx() / 2 + round(corners[next][0]);
+        int y2 = getmaxy() / 2 - round(corners[next][1]);
+        line(x1, y1, x2, y2);
+    }
+}
+
+void applyShear(double source[4][3], double destination[4][3], double sx, double sy)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        destination[i][0] = source[i][0] + sx * source[i][1];
+        destination[i][1] = sy * source[i][0] + source[i][1];
+        destination[i][2] = 1;
+    }
+}
+
+void printVertices(double points[4][3])
+{
+    cout << "\nSheared corner coordinates:\n";
+    for (int i = 0; i < 4; i++)
+        cout << char('A' + i) << ": "
+             << points[i][0] << ", " << points[i][1] << endl;
+}
+
+void performShear(double original[4][3], double sx, double sy, int mode, int shade)
+{
+    double useX = 0, useY = 0;
+
+    if (mode == 1 || mode == 3)
+        useX = sx;
+    if (mode == 2 || mode == 3)
+        useY = sy;
+
+    double transformed[4][3];
+    applyShear(original, transformed, useX, useY);
+    printVertices(transformed);
+    renderRectangle(transformed, shade);
+}
+
+int main()
+{
+    int driver = DETECT, mode;
+    initgraph(&driver, &mode, "");
+
+    double rectangle[4][3];
+    double left, bottom, right, top, shearX, shearY;
+    int choice;
+
+    cout << "Enter lower-left corner: ";
+    cin >> left >> bottom;
+    cout << "Enter upper-right corner: ";
+    cin >> right >> top;
+
+    if (left >= right || bottom >= top)
+    {
+        cout << "Invalid rectangle dimensions.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    rectangle[0][0] = left;  rectangle[0][1] = bottom;
+    rectangle[1][0] = left;  rectangle[1][1] = top;
+    rectangle[2][0] = right; rectangle[2][1] = top;
+    rectangle[3][0] = right; rectangle[3][1] = bottom;
+
+    for (int i = 0; i < 4; i++)
+        rectangle[i][2] = 1;
+
+    cout << "Enter X and Y shear factors: ";
+    cin >> shearX >> shearY;
+
+    cout << "\n1. X shear\n2. Y shear\n3. Combined shear\n4. Show all\nChoice: ";
+    cin >> choice;
+
+    if (choice < 1 || choice > 4)
+    {
+        cout << "Invalid choice.";
+        getch();
+        closegraph();
+        return 0;
+    }
+
+    drawAxes();
+    renderRectangle(rectangle, WHITE);
+
+    if (choice == 1 || choice == 4)
+        performShear(rectangle, shearX, shearY, 1, YELLOW);
+    if (choice == 2 || choice == 4)
+        performShear(rectangle, shearX, shearY, 2, CYAN);
+    if (choice == 3 || choice == 4)
+        performShear(rectangle, shearX, shearY, 3, GREEN);
+
+    getch();
+    closegraph();
+    return 0;
+}
