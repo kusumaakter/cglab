@@ -1,0 +1,3570 @@
+1.
+
+
+#include <graphics.h>
+#include <conio.h>
+#include <iostream>
+#include <cmath>
+#include <iomanip>
+#include <algorithm>
+
+using namespace std;
+
+int SW = 1000;
+int SH = 700;
+
+// Colors
+const int DIRECT_COLOR = MAGENTA;
+const int DDA_COLOR = CYAN;
+
+// Cartesian to screen
+int sx(double x)
+{
+    return (int)round(SW / 2.0 + x);
+}
+
+int sy(double y)
+{
+    return (int)round(SH / 2.0 - y);
+}
+
+// Plot pixel
+void pixel(double x, double y, int color = WHITE)
+{
+    putpixel(sx(x), sy(y), color);
+}
+
+void shiftedPixel(double x, double y,
+                  double offsetX, double offsetY,
+                  int color)
+{
+    pixel(x + offsetX, y + offsetY, color);
+}
+
+// Draw coordinate axes
+void axes()
+{
+    setcolor(DARKGRAY);
+
+    line(0, SH / 2, SW, SH / 2);
+    line(SW / 2, 0, SW / 2, SH);
+
+    setcolor(WHITE);
+
+    char labelX[] = "X";
+    char labelY[] = "Y";
+
+    outtextxy(SW - 25, SH / 2 + 8, labelX);
+    outtextxy(SW / 2 + 8, 8, labelY);
+}
+
+// Initialize graphics
+void setup(const char* title)
+{
+    initwindow(SW, SH, title);
+
+    setbkcolor(BLACK);
+    cleardevice();
+
+    axes();
+}
+
+// Close graphics
+void finish()
+{
+    setcolor(WHITE);
+
+    char message[] = "Press any key to close...";
+    outtextxy(10, 10, message);
+
+    getch();
+    closegraph();
+}
+
+// DIRECT LINE EQUATION
+
+
+void directLine(int x1, int y1, int x2, int y2,
+                double ox, double oy)
+{
+
+    cout << "DIRECT LINE EQUATION METHOD\n";
+
+
+    // Vertical line
+    if (x1 == x2)
+    {
+        cout << "Vertical line: x = " << x1 << endl;
+
+        int startY = min(y1, y2);
+        int endY = max(y1, y2);
+
+        cout << "\nX\tY\n";
+
+        for (int y = startY; y <= endY; y++)
+        {
+            shiftedPixel(x1, y, ox, oy, DIRECT_COLOR);
+
+            cout << x1 << "\t" << y << endl;
+        }
+
+        return;
+    }
+
+    // slope and intercept
+    double m = (double)(y2 - y1) / (x2 - x1);
+    double c = y1 - m * x1;
+
+    cout << fixed << setprecision(3);
+
+    cout << "Slope = " << m << endl;
+    cout << "Intercept = " << c << endl;
+
+    cout << "Equation: y = " << m
+         << "x + " << c << endl;
+
+    cout << "\nGenerated Points:\n";
+    cout << "X\tY\n";
+
+    // |m| <= 1
+    if (abs(m) <= 1.0)
+    {
+        int startX = min(x1, x2);
+        int endX = max(x1, x2);
+
+        for (int x = startX; x <= endX; x++)
+        {
+            double y = m * x + c;
+
+            int py = (int)round(y);
+
+            shiftedPixel(x, py, ox, oy, DIRECT_COLOR);
+
+            cout << x << "\t" << py << endl;
+        }
+    }
+
+    // |m| > 1
+    else
+    {
+        int startY = min(y1, y2);
+        int endY = max(y1, y2);
+
+        for (int y = startY; y <= endY; y++)
+        {
+            double x = (y - c) / m;
+
+            int px = (int)round(x);
+
+            shiftedPixel(px, y, ox, oy, DIRECT_COLOR);
+
+            cout << px << "\t" << y << endl;
+        }
+    }
+}
+
+// METHOD 2: DDA ALGORITHM
+
+
+void ddaLine(int x1, int y1, int x2, int y2,
+             double ox, double oy)
+{
+
+    cout << "DDA LINE DRAWING ALGORITHM\n";
+
+
+    double dx = x2 - x1;
+    double dy = y2 - y1;
+
+    int steps = max(abs((int)dx), abs((int)dy));
+
+    if (steps == 0)
+    {
+        shiftedPixel(x1, y1, ox, oy, DDA_COLOR);
+        return;
+    }
+
+    double xinc = dx / steps;
+    double yinc = dy / steps;
+
+    cout << fixed << setprecision(3);
+
+    cout << "dx = " << dx << endl;
+    cout << "dy = " << dy << endl;
+    cout << "Steps = " << steps << endl;
+
+    cout << "X increment = " << xinc << endl;
+    cout << "Y increment = " << yinc << endl;
+
+    double x = x1;
+    double y = y1;
+
+    cout << "\nGenerated Points:\n";
+    cout << "Step\tX\tY\n";
+
+    for (int i = 0; i <= steps; i++)
+    {
+        int px = (int)round(x);
+        int py = (int)round(y);
+
+        shiftedPixel(px, py, ox, oy, DDA_COLOR);
+
+        cout << i << "\t"
+             << px << "\t"
+             << py << endl;
+
+        x += xinc;
+        y += yinc;
+    }
+}
+
+
+// one graphics window
+
+void problem1()
+{
+    int x1, y1, x2, y2;
+
+
+    cout << "PROBLEM 1: LINE DRAWING\n";
+
+
+    cout << "\nEnter first point (x1 y1): ";
+    cin >> x1 >> y1;
+
+    cout << "Enter second point (x2 y2): ";
+    cin >> x2 >> y2;
+    double dx = x2 - x1;
+    double dy = y2 - y1;
+
+    double length = sqrt(dx * dx + dy * dy);
+
+    double ox = 0;
+    double oy = 0;
+
+    if (length != 0)
+    {
+        // Normal vector
+        double nx = -dy / length;
+        double ny = dx / length;
+
+
+        ox = nx * 4;
+        oy = ny * 4;
+    }
+
+    setup("Problem 1 - Direct Equation and DDA");
+
+    // Direct
+    directLine(x1, y1, x2, y2, ox, oy);
+
+    //  DDA
+    ddaLine(x1, y1, x2, y2, -ox, -oy);
+
+    // Legend
+    setcolor(MAGENTA);
+
+    char directText[] = "MAGENTA: Direct Line Equation";
+    outtextxy(20, 40, directText);
+
+    setcolor(CYAN);
+
+    char ddaText[] = "CYAN: DDA Algorithm";
+    outtextxy(20, 60, ddaText);
+
+    finish();
+}
+
+
+
+int main()
+{
+    problem1();
+
+    return 0;
+}
+
+
+
+2.
+#include <graphics.h>
+#include <conio.h>
+#include <iostream>
+using namespace std;
+
+void plotPoints(int xc, int yc, int x, int y)
+{
+    putpixel(xc + x, yc + y, WHITE);
+    putpixel(xc - x, yc + y, WHITE);
+    putpixel(xc + x, yc - y, WHITE);
+    putpixel(xc - x, yc - y, WHITE);
+
+    putpixel(xc + y, yc + x, WHITE);
+    putpixel(xc - y, yc + x, WHITE);
+    putpixel(xc + y, yc - x, WHITE);
+    putpixel(xc - y, yc - x, WHITE);
+}
+
+int main()
+{
+    int gd = DETECT, gm;
+    int xc, yc, r;
+
+    initgraph(&gd, &gm, "");
+
+    cout << "Enter center (xc, yc): ";
+    cin >> xc >> yc;
+
+    cout << "Enter radius: ";
+    cin >> r;
+
+    int x = 0;
+    int y = r;
+    int d = 3 - 2 * r;
+
+    while (x <= y)
+    {
+        plotPoints(xc, yc, x, y);
+
+        if (d < 0)
+        {
+            d = d + 4 * x + 6;
+        }
+        else
+        {
+            d = d + 4 * (x - y) + 10;
+            y--;
+        }
+
+        x++;
+    }
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+3.
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+const double PI = 3.14159265358979323846;
+
+// Plot pixel
+void pixel(int x, int y, int color)
+{
+    if (x >= 0 && x <= getmaxx() &&
+        y >= 0 && y <= getmaxy())
+    {
+        putpixel(x, y, color);
+    }
+}
+
+// Draw eight symmetric points
+void plot8(int xc, int yc, int x, int y, int color)
+{
+    pixel(xc + x, yc + y, color);
+    pixel(xc - x, yc + y, color);
+    pixel(xc + x, yc - y, color);
+    pixel(xc - x, yc - y, color);
+
+    pixel(xc + y, yc + x, color);
+    pixel(xc - y, yc + x, color);
+    pixel(xc + y, yc - x, color);
+    pixel(xc - y, yc - x, color);
+}
+
+// 1. Eight-way Symmetry Method
+void eightWayCircle(int xc, int yc, int r, int color)
+{
+    int x = 0;
+    int y = r;
+
+    while (x <= y)
+    {
+        plot8(xc, yc, x, y, color);
+
+        x++;
+
+        y = (int)sqrt(r * r - x * x);
+    }
+}
+
+// 2. Second-order Polynomial Method
+void polynomialCircle(int xc, int yc, int r, int color)
+{
+    for (int x = -r; x <= r; x++)
+    {
+        int y = (int)sqrt(r * r - x * x);
+
+        pixel(xc + x, yc + y, color);
+        pixel(xc + x, yc - y, color);
+    }
+}
+
+// 3. Trigonometric Method
+void trigonometricCircle(int xc, int yc, int r, int color)
+{
+    for (int angle = 0; angle <= 360; angle++)
+    {
+        double rad = angle * PI / 180.0;
+
+        int x = (int)round(r * cos(rad));
+        int y = (int)round(r * sin(rad));
+
+        pixel(xc + x, yc - y, color);
+    }
+}
+
+int main()
+{
+    int cx, cy, r;
+
+    cout << "Enter circle center (x y): ";
+    cin >> cx >> cy;
+
+    cout << "Enter radius: ";
+    cin >> r;
+
+    if (r <= 0)
+    {
+        cout << "Radius must be positive!";
+        return 0;
+    }
+
+    initwindow(1200, 600, "Circle Drawing - Problem 3");
+
+    setbkcolor(BLACK);
+    cleardevice();
+
+    // Panel centers
+    int c1 = 200;
+    int c2 = 600;
+    int c3 = 1000;
+
+    int centerY = 300;
+
+    // Titles
+    setcolor(WHITE);
+    outtextxy(80, 40, "Eight-way Symmetry");
+    outtextxy(480, 40, "Polynomial Method");
+    outtextxy(880, 40, "Trigonometric Method");
+
+    // Draw circles
+    eightWayCircle(c1 + cx, centerY - cy, r, YELLOW);
+
+    polynomialCircle(c2 + cx, centerY - cy, r, CYAN);
+
+    trigonometricCircle(c3 + cx, centerY - cy, r, MAGENTA);
+
+    // Show center and radius
+    setcolor(WHITE);
+    outtextxy(80, 520, "Yellow: Eight-way");
+    outtextxy(480, 520, "Cyan: Polynomial");
+    outtextxy(880, 520, "Magenta: Trigonometric");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+Enter circle center (x y): 0 0
+Enter radius: 100
+
+
+
+4.
+#include <graphics.h>
+#include <conio.h>
+
+void draw8Points(int xc, int yc, int x, int y)
+{
+    putpixel(xc + x, yc + y, WHITE);
+    putpixel(xc - x, yc + y, WHITE);
+    putpixel(xc + x, yc - y, WHITE);
+    putpixel(xc - x, yc - y, WHITE);
+    putpixel(xc + y, yc + x, WHITE);
+    putpixel(xc - y, yc + x, WHITE);
+    putpixel(xc + y, yc - x, WHITE);
+    putpixel(xc - y, yc - x, WHITE);
+}
+
+int main()
+{
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    int xc = 300, yc = 250, r = 100;
+    int x = 0;
+    int y = r;
+    int d = 3 - 2 * r;
+
+    while (x <= y)
+    {
+        draw8Points(xc, yc, x, y);
+
+        if (d < 0)
+        {
+            d = d + 4 * x + 6;
+        }
+        else
+        {
+            d = d + 4 * (x - y) + 10;
+            y--;
+        }
+
+        x++;
+    }
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+
+
+5.midpoint
+#include <graphics.h>
+#include <conio.h>
+
+void draw8Points(int xc, int yc, int x, int y)
+{
+    putpixel(xc + x, yc + y, WHITE);
+    putpixel(xc - x, yc + y, WHITE);
+    putpixel(xc + x, yc - y, WHITE);
+    putpixel(xc - x, yc - y, WHITE);
+    putpixel(xc + y, yc + x, WHITE);
+    putpixel(xc - y, yc + x, WHITE);
+    putpixel(xc + y, yc - x, WHITE);
+    putpixel(xc - y, yc - x, WHITE);
+}
+
+int main()
+{
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    int xc = 300, yc = 250, r = 100;
+    int x = 0;
+    int y = r;
+    int p = 1 - r;
+
+    while (x <= y)
+    {
+        draw8Points(xc, yc, x, y);
+
+        x++;
+
+        if (p < 0)
+        {
+            p = p + 2 * x + 1;
+        }
+        else
+        {
+            y--;
+            p = p + 2 * x - 2 * y + 1;
+        }
+    }
+
+    getch();
+    closegraph();
+    return 0;
+}
+
+
+
+6 geo transformation
+
+#include <graphics.h>
+#include <bits/stdc++.h>
+using namespace std;
+
+#define PI 3.14159265358979323846
+
+// Graphics window
+const int WIDTH = 800;
+const int HEIGHT = 600;
+
+// Origin at center of screen
+const int XC = WIDTH / 2;
+const int YC = HEIGHT / 2;
+
+// --------------------------------------------------
+// Convert Cartesian coordinates to screen coordinates
+// --------------------------------------------------
+
+int screenX(float x)
+{
+    return XC + (int)round(x);
+}
+
+int screenY(float y)
+{
+    // Screen Y increases downward,
+    // Cartesian Y increases upward
+    return YC - (int)round(y);
+}
+
+// --------------------------------------------------
+// Draw X and Y axes
+// --------------------------------------------------
+
+void drawAxes()
+{
+    setcolor(WHITE);
+
+    // Thick axes
+    setlinestyle(SOLID_LINE, 0, 3);
+
+    // X-axis
+    line(30, YC, 770, YC);
+
+    // X-axis arrow
+    line(770, YC, 752, YC - 10);
+    line(770, YC, 752, YC + 10);
+
+    // Y-axis
+    line(XC, 570, XC, 30);
+
+    // Y-axis arrow
+    line(XC, 30, XC - 10, 48);
+    line(XC, 30, XC + 10, 48);
+
+    // Return to normal thickness
+    setlinestyle(SOLID_LINE, 0, 1);
+
+    // Labels
+    outtextxy(775, YC - 8, (char*)"X");
+    outtextxy(XC + 10, 18, (char*)"Y");
+
+    // Origin
+    outtextxy(XC + 7, YC + 7, (char*)"O");
+}
+
+// --------------------------------------------------
+// Draw triangle
+// --------------------------------------------------
+
+void drawTriangle(float x[], float y[], int color)
+{
+    setcolor(color);
+    setlinestyle(SOLID_LINE, 0, 2);
+
+    line(
+        screenX(x[0]), screenY(y[0]),
+        screenX(x[1]), screenY(y[1])
+    );
+
+    line(
+        screenX(x[1]), screenY(y[1]),
+        screenX(x[2]), screenY(y[2])
+    );
+
+    line(
+        screenX(x[2]), screenY(y[2]),
+        screenX(x[0]), screenY(y[0])
+    );
+
+    setlinestyle(SOLID_LINE, 0, 1);
+}
+
+// --------------------------------------------------
+// Translation
+// --------------------------------------------------
+
+void translation(float x[], float y[],
+                 float tx[], float ty[])
+{
+    int option;
+    float dx = 0;
+    float dy = 0;
+
+    cout << "\n===== TRANSLATION =====\n";
+    cout << "1. Along X-axis\n";
+    cout << "2. Along Y-axis\n";
+    cout << "3. Along both X and Y\n";
+    cout << "Enter choice: ";
+    cin >> option;
+
+    if (option == 1)
+    {
+        cout << "Enter X translation value: ";
+        cin >> dx;
+    }
+    else if (option == 2)
+    {
+        cout << "Enter Y translation value: ";
+        cin >> dy;
+    }
+    else if (option == 3)
+    {
+        cout << "Enter X translation value: ";
+        cin >> dx;
+
+        cout << "Enter Y translation value: ";
+        cin >> dy;
+    }
+    else
+    {
+        cout << "Invalid option!\n";
+        return;
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        tx[i] = x[i] + dx;
+        ty[i] = y[i] + dy;
+    }
+}
+
+// --------------------------------------------------
+// Scaling
+// --------------------------------------------------
+
+void scaling(float x[], float y[],
+             float tx[], float ty[])
+{
+    int option;
+
+    float sx = 1;
+    float sy = 1;
+
+    cout << "\n===== SCALING =====\n";
+    cout << "1. X-axis scaling\n";
+    cout << "2. Y-axis scaling\n";
+    cout << "3. Both X and Y scaling\n";
+    cout << "Enter choice: ";
+    cin >> option;
+
+    if (option == 1)
+    {
+        cout << "Enter X scaling factor: ";
+        cin >> sx;
+    }
+    else if (option == 2)
+    {
+        cout << "Enter Y scaling factor: ";
+        cin >> sy;
+    }
+    else if (option == 3)
+    {
+        cout << "Enter X scaling factor: ";
+        cin >> sx;
+
+        cout << "Enter Y scaling factor: ";
+        cin >> sy;
+    }
+    else
+    {
+        cout << "Invalid option!\n";
+        return;
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        tx[i] = x[i] * sx;
+        ty[i] = y[i] * sy;
+    }
+}
+
+// --------------------------------------------------
+// Rotation
+// --------------------------------------------------
+
+void rotation(float x[], float y[],
+              float tx[], float ty[])
+{
+    int direction;
+    float angle;
+
+    cout << "\n===== ROTATION =====\n";
+    cout << "1. Clockwise\n";
+    cout << "2. Anticlockwise\n";
+
+    cout << "Enter choice: ";
+    cin >> direction;
+
+    cout << "Enter rotation angle: ";
+    cin >> angle;
+
+    // Clockwise = negative angle
+    if (direction == 1)
+    {
+        angle = -angle;
+    }
+    else if (direction != 2)
+    {
+        cout << "Invalid option!\n";
+        return;
+    }
+
+    float radian = angle * PI / 180.0;
+
+    for (int i = 0; i < 3; i++)
+    {
+        tx[i] =
+            x[i] * cos(radian)
+            - y[i] * sin(radian);
+
+        ty[i] =
+            x[i] * sin(radian)
+            + y[i] * cos(radian);
+    }
+}
+
+// --------------------------------------------------
+// Mirror / Reflection
+// --------------------------------------------------
+
+void mirrorObject(float x[], float y[],
+                  float tx[], float ty[])
+{
+    int option;
+
+    cout << "\n===== MIRROR / REFLECTION =====\n";
+    cout << "1. About X-axis\n";
+    cout << "2. About Y-axis\n";
+    cout << "3. About both X and Y axes\n";
+
+    cout << "Enter choice: ";
+    cin >> option;
+
+    for (int i = 0; i < 3; i++)
+    {
+        if (option == 1)
+        {
+            // X-axis reflection
+            // (x, y) -> (x, -y)
+
+            tx[i] = x[i];
+            ty[i] = -y[i];
+        }
+
+        else if (option == 2)
+        {
+            // Y-axis reflection
+            // (x, y) -> (-x, y)
+
+            tx[i] = -x[i];
+            ty[i] = y[i];
+        }
+
+        else if (option == 3)
+        {
+            // Both axes
+            // (x, y) -> (-x, -y)
+
+            tx[i] = -x[i];
+            ty[i] = -y[i];
+        }
+
+        else
+        {
+            cout << "Invalid option!\n";
+            return;
+        }
+    }
+}
+
+// --------------------------------------------------
+// Show coordinates
+// --------------------------------------------------
+
+void showCoordinates(float tx[], float ty[])
+{
+    cout << "\nTransformed Coordinates:\n";
+
+    cout << "A' = ("
+         << tx[0] << ", "
+         << ty[0] << ")\n";
+
+    cout << "B' = ("
+         << tx[1] << ", "
+         << ty[1] << ")\n";
+
+    cout << "C' = ("
+         << tx[2] << ", "
+         << ty[2] << ")\n";
+}
+
+// --------------------------------------------------
+// Main
+// --------------------------------------------------
+
+int main()
+{
+    // --------------------------------
+    // Fixed triangle
+    // No user input required
+    // --------------------------------
+
+    float x[3] =
+    {
+        50,
+        150,
+        100
+    };
+
+    float y[3] =
+    {
+        50,
+        50,
+        150
+    };
+
+    // Transformed coordinates
+    float tx[3];
+    float ty[3];
+
+    // Initially same as original
+    for (int i = 0; i < 3; i++)
+    {
+        tx[i] = x[i];
+        ty[i] = y[i];
+    }
+
+    int choice;
+
+    cout << "=====================================\n";
+    cout << "      2D GEOMETRIC TRANSFORMATION\n";
+    cout << "=====================================\n";
+
+    cout << "\nOriginal Triangle Coordinates:\n";
+    cout << "A = (50, 50)\n";
+    cout << "B = (150, 50)\n";
+    cout << "C = (100, 150)\n";
+
+    cout << "\n=========== MENU ===========\n";
+    cout << "1. Translation\n";
+    cout << "2. Scaling\n";
+    cout << "3. Rotation\n";
+    cout << "4. Mirror / Reflection\n";
+    cout << "============================\n";
+
+    cout << "Enter your choice: ";
+    cin >> choice;
+
+    switch (choice)
+    {
+        case 1:
+            translation(x, y, tx, ty);
+            break;
+
+        case 2:
+            scaling(x, y, tx, ty);
+            break;
+
+        case 3:
+            rotation(x, y, tx, ty);
+            break;
+
+        case 4:
+            mirrorObject(x, y, tx, ty);
+            break;
+
+        default:
+            cout << "Invalid choice!\n";
+            return 0;
+    }
+
+    showCoordinates(tx, ty);
+
+    // --------------------------------
+    // Open graphics window
+    // --------------------------------
+
+    initwindow(WIDTH, HEIGHT,
+               "2D Geometric Transformation");
+
+    setbkcolor(BLACK);
+    cleardevice();
+
+    // Draw axes
+    drawAxes();
+
+    // Original triangle
+    drawTriangle(x, y, GREEN);
+
+    // Transformed triangle
+    drawTriangle(tx, ty, YELLOW);
+
+    // Information
+    setcolor(GREEN);
+    outtextxy(
+        20,
+        20,
+        (char*)"GREEN = Original"
+    );
+
+    setcolor(YELLOW);
+    outtextxy(
+        20,
+        40,
+        (char*)"YELLOW = Transformed"
+    );
+
+    getch();
+
+    closegraph();
+
+    return 0;
+}
+
+
+
+7.coordinate transformation
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+#define PI 3.14159265
+
+int cx = 400, cy = 300;
+
+int X(float x) { return cx + round(x); }
+int Y(float y) { return cy - round(y); }
+
+// Fixed triangle
+float px[3] = {50, 150, 100};
+float py[3] = {50, 50, 150};
+
+void triangle()
+{
+    setcolor(GREEN);
+
+    for(int i = 0; i < 3; i++)
+    {
+        int j = (i + 1) % 3;
+        line(X(px[i]), Y(py[i]),
+             X(px[j]), Y(py[j]));
+    }
+}
+
+// Draw coordinate system
+void axes(float ox, float oy,
+          float exx, float exy,
+          float eyx, float eyy,
+          float sx, float sy,
+          int color)
+{
+    setcolor(color);
+    setlinestyle(SOLID_LINE, 0, 3);
+
+    float L = 260;
+
+    // X' axis
+    line(X(ox-L*exx), Y(oy-L*exy),
+         X(ox+L*exx), Y(oy+L*exy));
+
+    // Y' axis
+    line(X(ox-L*eyx), Y(oy-L*eyy),
+         X(ox+L*eyx), Y(oy+L*eyy));
+
+    // X' arrow
+    float xx = ox + L*exx;
+    float xy = oy + L*exy;
+
+    line(X(xx), Y(xy),
+         X(xx-15*exx+7*eyx),
+         Y(xy-15*exy+7*eyy));
+
+    line(X(xx), Y(xy),
+         X(xx-15*exx-7*eyx),
+         Y(xy-15*exy-7*eyy));
+
+    // Y' arrow
+    float yx = ox + L*eyx;
+    float yy = oy + L*eyy;
+
+    line(X(yx), Y(yy),
+         X(yx-15*eyx+7*exx),
+         Y(yy-15*eyy+7*exy));
+
+    line(X(yx), Y(yy),
+         X(yx-15*eyx-7*exx),
+         Y(yy-15*eyy-7*exy));
+
+    setlinestyle(SOLID_LINE, 0, 1);
+
+    // Tick marks: useful for coordinate scaling
+    for(int i = -5; i <= 5; i++)
+    {
+        if(i == 0) continue;
+
+        float a = i * 25 * sx;
+
+        line(X(ox+a*exx-4*eyx),
+             Y(oy+a*exy-4*eyy),
+             X(ox+a*exx+4*eyx),
+             Y(oy+a*exy+4*eyy));
+
+        a = i * 25 * sy;
+
+        line(X(ox+a*eyx-4*exx),
+             Y(oy+a*eyy-4*exy),
+             X(ox+a*eyx+4*exx),
+             Y(oy+a*eyy+4*exy));
+    }
+}
+
+int main()
+{
+    // New coordinate-system properties
+    float ox = 0, oy = 0;
+    float exx = 1, exy = 0;
+    float eyx = 0, eyy = 1;
+    float sx = 1, sy = 1;
+
+    int ch, op;
+    float a, b;
+
+    initwindow(800, 600, "Coordinate Transformation");
+
+    // Original coordinate system
+    axes(0, 0, 1, 0, 0, 1, 1, 1, WHITE);
+
+    // Object stays fixed
+    triangle();
+
+    cout << "\nCOORDINATE TRANSFORMATION\n";
+    cout << "1. Translation\n";
+    cout << "2. Scaling\n";
+    cout << "3. Rotation\n";
+    cout << "4. Mirror\n";
+    cout << "Choice: ";
+    cin >> ch;
+
+    // -------- Translation --------
+    if(ch == 1)
+    {
+        cout << "1.X  2.Y  3.Both : ";
+        cin >> op;
+
+        if(op == 1)
+        {
+            cout << "Tx: ";
+            cin >> ox;
+        }
+        else if(op == 2)
+        {
+            cout << "Ty: ";
+            cin >> oy;
+        }
+        else
+        {
+            cout << "Tx Ty: ";
+            cin >> ox >> oy;
+        }
+    }
+
+    // -------- Scaling --------
+    else if(ch == 2)
+    {
+        cout << "1.X  2.Y  3.Both : ";
+        cin >> op;
+
+        if(op == 1)
+        {
+            cout << "Sx: ";
+            cin >> sx;
+        }
+        else if(op == 2)
+        {
+            cout << "Sy: ";
+            cin >> sy;
+        }
+        else
+        {
+            cout << "Sx Sy: ";
+            cin >> sx >> sy;
+        }
+    }
+
+    // -------- Rotation --------
+    else if(ch == 3)
+    {
+        cout << "1.Clockwise  2.Anticlockwise : ";
+        cin >> op;
+
+        cout << "Angle: ";
+        cin >> a;
+
+        if(op == 1)
+            a = -a;
+
+        a = a * PI / 180.0;
+
+        exx = cos(a);
+        exy = sin(a);
+
+        eyx = -sin(a);
+        eyy = cos(a);
+    }
+
+    // -------- Mirror --------
+    else if(ch == 4)
+    {
+        cout << "1.X-axis  2.Y-axis  3.Both : ";
+        cin >> op;
+
+        if(op == 1)
+            eyy = -1;
+
+        else if(op == 2)
+            exx = -1;
+
+        else
+        {
+            exx = -1;
+            eyy = -1;
+        }
+    }
+
+    // Draw NEW coordinate system
+    axes(ox, oy, exx, exy, eyx, eyy,
+         sx, sy, YELLOW);
+
+    cout << "\nNew coordinates of fixed triangle:\n";
+
+    for(int i = 0; i < 3; i++)
+    {
+        float dx = px[i] - ox;
+        float dy = py[i] - oy;
+
+        // Coordinates relative to new axes
+        float xp = (dx*exx + dy*exy) / sx;
+        float yp = (dx*eyx + dy*eyy) / sy;
+
+        cout << char('A'+i)
+             << "' = (" << xp
+             << ", " << yp << ")\n";
+    }
+
+    setcolor(WHITE);
+    outtextxy(10, 10, (char*)"WHITE = Original XY");
+
+    setcolor(YELLOW);
+    outtextxy(10, 30, (char*)"YELLOW = New X'Y'");
+
+    setcolor(GREEN);
+    outtextxy(10, 50, (char*)"GREEN = Fixed Triangle");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+
+8.shearing transfor
+
+
+#include <graphics.h>
+#include <conio.h>
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // Original triangle coordinates
+    int x1 = 100, y1 = 100;
+    int x2 = 200, y2 = 100;
+    int x3 = 150, y3 = 200;
+
+    // Shear factors
+    float shx = 0.5;
+    float shy = 0.5;
+
+    // Original triangle
+    setcolor(WHITE);
+    line(x1,y1,x2,y2);
+    line(x2,y2,x3,y3);
+    line(x3,y3,x1,y1);
+
+    // ---------------- X SHEAR ----------------
+    int xx1 = x1 + shx*y1;
+    int xx2 = x2 + shx*y2;
+    int xx3 = x3 + shx*y3;
+
+    int xy1 = y1;
+    int xy2 = y2;
+    int xy3 = y3;
+
+    setcolor(YELLOW);
+    line(xx1,xy1,xx2,xy2);
+    line(xx2,xy2,xx3,xy3);
+    line(xx3,xy3,xx1,xy1);
+
+    // ---------------- Y SHEAR ----------------
+    int yx1 = x1;
+    int yx2 = x2;
+    int yx3 = x3;
+
+    int yy1 = y1 + shy*x1;
+    int yy2 = y2 + shy*x2;
+    int yy3 = y3 + shy*x3;
+
+    setcolor(CYAN);
+    line(yx1,yy1,yx2,yy2);
+    line(yx2,yy2,yx3,yy3);
+    line(yx3,yy3,yx1,yy1);
+
+    // ---------------- XY SHEAR ----------------
+    int xyx1 = x1 + shx*y1;
+    int xyx2 = x2 + shx*y2;
+    int xyx3 = x3 + shx*y3;
+
+    int xyy1 = y1 + shy*x1;
+    int xyy2 = y2 + shy*x2;
+    int xyy3 = y3 + shy*x3;
+
+    setcolor(MAGENTA);
+    line(xyx1,xyy1,xyx2,xyy2);
+    line(xyx2,xyy2,xyx3,xyy3);
+    line(xyx3,xyy3,xyx1,xyy1);
+
+    // ---------------- LABELS ----------------
+    setcolor(WHITE);
+    outtextxy(10,10,(char*)"WHITE: Original");
+
+    setcolor(YELLOW);
+    outtextxy(10,30,(char*)"YELLOW: X Shear");
+
+    setcolor(CYAN);
+    outtextxy(10,50,(char*)"CYAN: Y Shear");
+
+    setcolor(MAGENTA);
+    outtextxy(10,70,(char*)"MAGENTA: XY Shear");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+
+8.shearing x,y,xy
+
+
+#include <graphics.h>
+#include <conio.h>
+
+int main()
+{
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    int x1=200,y1=150;
+    int x2=300,y2=150;
+    int x3=250,y3=250;
+
+    int shx=1, shy=1;
+
+    // Draw X and Y axis
+    setcolor(WHITE);
+    line(0,300,640,300);
+    line(320,0,320,480);
+
+    // Original triangle
+    setcolor(WHITE);
+    line(x1,y1,x2,y2);
+    line(x2,y2,x3,y3);
+    line(x3,y3,x1,y1);
+
+    // X-Shear
+    int xx1=x1+shx*y1;
+    int xx2=x2+shx*y2;
+    int xx3=x3+shx*y3;
+
+    setcolor(YELLOW);
+    line(xx1,y1,xx2,y2);
+    line(xx2,y2,xx3,y3);
+    line(xx3,y3,xx1,y1);
+
+    // Y-Shear
+    int yy1=y1+shy*x1;
+    int yy2=y2+shy*x2;
+    int yy3=y3+shy*x3;
+
+    setcolor(CYAN);
+    line(x1,yy1,x2,yy2);
+    line(x2,yy2,x3,yy3);
+    line(x3,yy3,x1,yy1);
+
+    // XY-Shear
+    int xyx1=x1+shx*y1;
+    int xyx2=x2+shx*y2;
+    int xyx3=x3+shx*y3;
+
+    int xyy1=y1+shy*x1;
+    int xyy2=y2+shy*x2;
+    int xyy3=y3+shy*x3;
+
+    setcolor(MAGENTA);
+    line(xyx1,xyy1,xyx2,xyy2);
+    line(xyx2,xyy2,xyx3,xyy3);
+    line(xyx3,xyy3,xyx1,xyy1);
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+
+
+9.cohen sutherland
+#include <graphics.h>
+#include <iostream>
+using namespace std;
+
+int xmin = 100, ymin = 100;
+int xmax = 400, ymax = 300;
+
+int code(int x, int y)
+{
+    int c = 0;
+
+    if (x < xmin) c = c | 1;
+    if (x > xmax) c = c | 2;
+    if (y < ymin) c = c | 4;
+    if (y > ymax) c = c | 8;
+
+    return c;
+}
+
+int main()
+{
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // Original line
+    int x1 = 50, y1 = 150;
+    int x2 = 450, y2 = 250;
+
+    // Draw clipping window
+    rectangle(xmin, ymin, xmax, ymax);
+
+    // BEFORE CLIPPING - RED
+    setcolor(RED);
+    line(x1, y1, x2, y2);
+
+    int c1 = code(x1, y1);
+    int c2 = code(x2, y2);
+    int accept = 0;
+
+    while (true)
+    {
+        if ((c1 | c2) == 0)
+        {
+            accept = 1;
+            break;
+        }
+
+        if (c1 & c2)
+            break;
+
+        int c;
+        int x, y;
+
+        if (c1 != 0)
+            c = c1;
+        else
+            c = c2;
+
+        if (c & 8)
+        {
+            x = x1 + (x2 - x1) * (ymax - y1) / (y2 - y1);
+            y = ymax;
+        }
+        else if (c & 4)
+        {
+            x = x1 + (x2 - x1) * (ymin - y1) / (y2 - y1);
+            y = ymin;
+        }
+        else if (c & 2)
+        {
+            y = y1 + (y2 - y1) * (xmax - x1) / (x2 - x1);
+            x = xmax;
+        }
+        else
+        {
+            y = y1 + (y2 - y1) * (xmin - x1) / (x2 - x1);
+            x = xmin;
+        }
+
+        if (c == c1)
+        {
+            x1 = x;
+            y1 = y;
+            c1 = code(x1, y1);
+        }
+        else
+        {
+            x2 = x;
+            y2 = y;
+            c2 = code(x2, y2);
+        }
+    }
+
+    // AFTER CLIPPING - GREEN
+    if (accept)
+    {
+        setcolor(GREEN);
+        line(x1, y1, x2, y2);
+    }
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+
+10.liang barsky
+
+#include <graphics.h>
+#include <iostream>
+#include <iomanip>
+#include <conio.h>
+using namespace std;
+
+// Clipping window
+double xmin, ymin, xmax, ymax;
+
+// Computation counters
+int liangCount = 0;
+int cohenCount = 0;
+
+// Liang-Barsky p and q values
+double p[4], q[4];
+
+// Liang-Barsky clip test
+bool clipTest(double p, double q, double &u1, double &u2)
+{
+    double r;
+
+    liangCount++;
+
+    if(p == 0)
+    {
+        if(q < 0)
+            return false;
+
+        return true;
+    }
+
+    r = q / p;
+
+    if(p < 0)
+    {
+        if(r > u2)
+            return false;
+
+        if(r > u1)
+            u1 = r;
+    }
+    else
+    {
+        if(r < u1)
+            return false;
+
+        if(r < u2)
+            u2 = r;
+    }
+
+    return true;
+}
+
+// Cohen-Sutherland region code
+int regionCode(double x, double y)
+{
+    int code = 0;
+
+    if(x < xmin) code |= 1;  // Left
+    if(x > xmax) code |= 2;  // Right
+    if(y < ymin) code |= 4;  // Bottom
+    if(y > ymax) code |= 8;  // Top
+
+    return code;
+}
+
+// Cohen-Sutherland clipping
+bool cohenClip(double &x1, double &y1,
+               double &x2, double &y2)
+{
+    int code1, code2;
+    double x, y;
+
+    while(true)
+    {
+        cohenCount += 4;
+
+        code1 = regionCode(x1,y1);
+        code2 = regionCode(x2,y2);
+
+        // Both points inside
+        if(code1 == 0 && code2 == 0)
+            return true;
+
+        // Both points outside same region
+        if(code1 & code2)
+            return false;
+
+        int codeOut;
+
+        if(code1 != 0)
+            codeOut = code1;
+        else
+            codeOut = code2;
+
+        // Intersection with top
+        if(codeOut & 8)
+        {
+            y = ymax;
+            x = x1 + (x2-x1)*(ymax-y1)/(y2-y1);
+        }
+
+        // Intersection with bottom
+        else if(codeOut & 4)
+        {
+            y = ymin;
+            x = x1 + (x2-x1)*(ymin-y1)/(y2-y1);
+        }
+
+        // Intersection with right
+        else if(codeOut & 2)
+        {
+            x = xmax;
+            y = y1 + (y2-y1)*(xmax-x1)/(x2-x1);
+        }
+
+        // Intersection with left
+        else
+        {
+            x = xmin;
+            y = y1 + (y2-y1)*(xmin-x1)/(x2-x1);
+        }
+
+        cohenCount++;
+
+        // Replace outside point
+        if(codeOut == code1)
+        {
+            x1 = x;
+            y1 = y;
+        }
+        else
+        {
+            x2 = x;
+            y2 = y;
+        }
+    }
+}
+
+int main()
+{
+    double x1,y1,x2,y2;
+    double dx,dy;
+    double u1,u2;
+
+    double lx1,ly1,lx2,ly2;
+    double cx1,cy1,cx2,cy2;
+
+    bool visible = true;
+
+    cout << "LIANG-BARSKY LINE CLIPPING\n\n";
+
+    cout << "Enter xmin: ";
+    cin >> xmin;
+
+    cout << "Enter ymin: ";
+    cin >> ymin;
+
+    cout << "Enter xmax: ";
+    cin >> xmax;
+
+    cout << "Enter ymax: ";
+    cin >> ymax;
+
+    cout << "\nEnter x1: ";
+    cin >> x1;
+
+    cout << "Enter y1: ";
+    cin >> y1;
+
+    cout << "Enter x2: ";
+    cin >> x2;
+
+    cout << "Enter y2: ";
+    cin >> y2;
+
+    dx = x2-x1;
+    dy = y2-y1;
+
+    // Save original line for both algorithms
+    lx1 = cx1 = x1;
+    ly1 = cy1 = y1;
+    lx2 = cx2 = x2;
+    ly2 = cy2 = y2;
+
+    // Parametric line equation
+    // x = x1 + u*dx
+    // y = y1 + u*dy
+
+    p[0] = -dx;
+    p[1] = dx;
+    p[2] = -dy;
+    p[3] = dy;
+
+    q[0] = x1-xmin;
+    q[1] = xmax-x1;
+    q[2] = y1-ymin;
+    q[3] = ymax-y1;
+
+    u1 = 0;
+    u2 = 1;
+
+    cout << "\nLIANG-BARSKY TABLE\n";
+    cout << "------------------------------------------\n";
+    cout << " k       p(k)       q(k)       u1       u2\n";
+    cout << "------------------------------------------\n";
+
+    for(int k=0; k<4; k++)
+    {
+        cout << setw(2) << k+1
+             << setw(12) << p[k]
+             << setw(12) << q[k];
+
+        clipTest(p[k],q[k],u1,u2);
+
+        cout << setw(10) << u1
+             << setw(10) << u2 << endl;
+    }
+
+    // Liang-Barsky result
+    if(u1 > u2)
+        visible = false;
+
+    if(visible)
+    {
+        lx1 = x1+u1*dx;
+        ly1 = y1+u1*dy;
+
+        lx2 = x1+u2*dx;
+        ly2 = y1+u2*dy;
+
+        cout << "\nLiang-Barsky: ACCEPTED\n";
+        cout << "Clipped line: (" << lx1 << "," << ly1
+             << ") to (" << lx2 << "," << ly2 << ")\n";
+    }
+    else
+    {
+        cout << "\nLiang-Barsky: REJECTED\n";
+    }
+
+    // Cohen-Sutherland result
+    bool cohenVisible = cohenClip(cx1,cy1,cx2,cy2);
+
+    if(cohenVisible)
+    {
+        cout << "\nCohen-Sutherland: ACCEPTED\n";
+        cout << "Clipped line: (" << cx1 << "," << cy1
+             << ") to (" << cx2 << "," << cy2 << ")\n";
+    }
+    else
+    {
+        cout << "\nCohen-Sutherland: REJECTED\n";
+    }
+
+    // Compare computation counts
+    cout << "\nCOMPUTATION COMPARISON\n";
+    cout << "--------------------------------\n";
+    cout << "Liang-Barsky clip tests: "
+         << liangCount << endl;
+
+    cout << "Cohen-Sutherland region tests: "
+         << cohenCount << endl;
+
+    cout << "Cohen-Sutherland intersections: "
+         << cohenCount/5 << endl;
+
+    // Graphics
+    int gd = DETECT, gm;
+    initgraph(&gd,&gm,"");
+
+    // Clipping window
+    setcolor(WHITE);
+    rectangle((int)xmin,(int)ymin,
+              (int)xmax,(int)ymax);
+
+    // Original line
+    setcolor(RED);
+    line((int)x1,(int)y1,(int)x2,(int)y2);
+
+    // Liang-Barsky clipped line
+    if(visible)
+    {
+        setcolor(GREEN);
+        line((int)lx1,(int)ly1,
+             (int)lx2,(int)ly2);
+    }
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+input:100
+100
+400
+300
+50
+150
+450
+250
+
+11.
+
+
+#include <graphics.h>
+#include <iostream>
+#include <conio.h>
+using namespace std;
+
+struct Point
+{
+    double x,y;
+};
+
+Point polygon[100], temp[100];
+int n;
+
+// Clipping window
+double xmin,ymin,xmax,ymax;
+
+// Check inside
+bool inside(Point p,int edge)
+{
+    if(edge==0) return p.x>=xmin; // Left
+    if(edge==1) return p.x<=xmax; // Right
+    if(edge==2) return p.y>=ymin; // Bottom
+    if(edge==3) return p.y<=ymax; // Top
+
+    return false;
+}
+
+// Find intersection
+Point intersection(Point p1,Point p2,int edge)
+{
+    Point p;
+    double m;
+
+    if(edge==0)
+    {
+        p.x=xmin;
+        p.y=p1.y+(p2.y-p1.y)*(xmin-p1.x)/(p2.x-p1.x);
+    }
+    else if(edge==1)
+    {
+        p.x=xmax;
+        p.y=p1.y+(p2.y-p1.y)*(xmax-p1.x)/(p2.x-p1.x);
+    }
+    else if(edge==2)
+    {
+        p.y=ymin;
+        p.x=p1.x+(p2.x-p1.x)*(ymin-p1.y)/(p2.y-p1.y);
+    }
+    else
+    {
+        p.y=ymax;
+        p.x=p1.x+(p2.x-p1.x)*(ymax-p1.y)/(p2.y-p1.y);
+    }
+
+    return p;
+}
+
+// Sutherland-Hodgman clipping
+void clipPolygon(int edge)
+{
+    int count=0;
+
+    Point S,E;
+
+    S=polygon[n-1];
+
+    for(int i=0;i<n;i++)
+    {
+        E=polygon[i];
+
+        // Case 1: Inside to Inside
+        if(inside(S,edge) && inside(E,edge))
+        {
+            temp[count++]=E;
+        }
+
+        // Case 2: Outside to Inside
+        else if(!inside(S,edge) && inside(E,edge))
+        {
+            temp[count++]=intersection(S,E,edge);
+            temp[count++]=E;
+        }
+
+        // Case 3: Inside to Outside
+        else if(inside(S,edge) && !inside(E,edge))
+        {
+            temp[count++]=intersection(S,E,edge);
+        }
+
+        // Case 4: Outside to Outside
+        // No point added
+
+        S=E;
+    }
+
+    n=count;
+
+    for(int i=0;i<n;i++)
+        polygon[i]=temp[i];
+}
+
+// Draw polygon
+void drawPolygon(Point p[],int n,int color)
+{
+    setcolor(color);
+
+    if(n<2)
+        return;
+
+    for(int i=0;i<n;i++)
+    {
+        int j=(i+1)%n;
+
+        line((int)p[i].x,(int)p[i].y,
+             (int)p[j].x,(int)p[j].y);
+    }
+}
+
+// Print vertex list
+void printPoints(int edge)
+{
+    cout<<"\nAfter clipping edge "<<edge<<":\n";
+
+    for(int i=0;i<n;i++)
+        cout<<"("<<polygon[i].x<<","
+            <<polygon[i].y<<")\n";
+}
+
+int main()
+{
+    cout<<"SUTHERLAND-HODGMAN POLYGON CLIPPING\n\n";
+
+    cout<<"Enter xmin ymin xmax ymax: ";
+    cin>>xmin>>ymin>>xmax>>ymax;
+
+    cout<<"Enter number of polygon vertices: ";
+    cin>>n;
+
+    cout<<"Enter polygon vertices:\n";
+
+    for(int i=0;i<n;i++)
+    {
+        cout<<"Point "<<i+1<<" (x y): ";
+        cin>>polygon[i].x>>polygon[i].y;
+    }
+
+    // Graphics window
+    int gd=DETECT,gm;
+    initgraph(&gd,&gm,"");
+
+    // Draw clipping window
+    setcolor(WHITE);
+    rectangle((int)xmin,(int)ymin,
+             (int)xmax,(int)ymax);
+
+    // Draw original polygon
+    drawPolygon(polygon,n,RED);
+
+    // Clip Left, Right, Bottom, Top
+    for(int edge=0;edge<4;edge++)
+    {
+        clipPolygon(edge);
+        printPoints(edge);
+    }
+
+    // Draw final clipped polygon
+    drawPolygon(polygon,n,GREEN);
+
+    cout<<"\nFinal clipped polygon drawn in GREEN.";
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+input:100 100 300 300
+6
+50 150
+150 50
+350 150
+350 250
+150 350
+50 250
+
+
+12.weiler atherton algorithm
+
+#include <graphics.h>
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <cmath>
+#include <conio.h>
+using namespace std;
+
+struct Point
+{
+    double x,y;
+};
+
+struct Node
+{
+    Point p;
+    int next;
+    int pair;
+    int inter;
+    bool entry;
+    bool visited;
+};
+
+struct Intersection
+{
+    Point p;
+    int edge;
+    double t;
+    double perimeter;
+    int subjectIndex;
+    int clipIndex;
+    bool entry;
+};
+
+double xmin,ymin,xmax,ymax;
+
+vector<Node> subject;
+vector<Node> clip;
+vector<Intersection> crossings;
+
+vector<vector<Point> > result;
+
+// Check point inside clipping window
+bool insideWindow(Point p)
+{
+    return p.x>=xmin && p.x<=xmax &&
+           p.y>=ymin && p.y<=ymax;
+}
+
+// Point in polygon
+bool pointInPolygon(Point p, Point poly[], int n)
+{
+    bool inside=false;
+
+    for(int i=0,j=n-1;i<n;j=i++)
+    {
+        if(((poly[i].y>p.y)!=(poly[j].y>p.y)) &&
+           (p.x<(poly[j].x-poly[i].x)*
+           (p.y-poly[i].y)/(poly[j].y-poly[i].y)
+           +poly[i].x))
+        {
+            inside=!inside;
+        }
+    }
+
+    return inside;
+}
+
+// Find intersection with clipping rectangle
+void findIntersections(Point poly[],int n)
+{
+    for(int i=0;i<n;i++)
+    {
+        Point a=poly[i];
+        Point b=poly[(i+1)%n];
+
+        double dx=b.x-a.x;
+        double dy=b.y-a.y;
+
+        double t;
+        Point p;
+
+        // Left edge
+        if(dx!=0)
+        {
+            t=(xmin-a.x)/dx;
+
+            if(t>0 && t<1)
+            {
+                p.x=xmin;
+                p.y=a.y+t*dy;
+
+                if(p.y>=ymin && p.y<=ymax)
+                {
+                    Intersection in;
+                    in.p=p;
+                    in.edge=i;
+                    in.t=t;
+                    in.subjectIndex=-1;
+                    in.clipIndex=-1;
+
+                    crossings.push_back(in);
+                }
+            }
+        }
+
+        // Right edge
+        if(dx!=0)
+        {
+            t=(xmax-a.x)/dx;
+
+            if(t>0 && t<1)
+            {
+                p.x=xmax;
+                p.y=a.y+t*dy;
+
+                if(p.y>=ymin && p.y<=ymax)
+                {
+                    Intersection in;
+                    in.p=p;
+                    in.edge=i;
+                    in.t=t;
+                    in.subjectIndex=-1;
+                    in.clipIndex=-1;
+
+                    crossings.push_back(in);
+                }
+            }
+        }
+
+        // Bottom edge
+        if(dy!=0)
+        {
+            t=(ymin-a.y)/dy;
+
+            if(t>0 && t<1)
+            {
+                p.x=a.x+t*dx;
+                p.y=ymin;
+
+                if(p.x>=xmin && p.x<=xmax)
+                {
+                    Intersection in;
+                    in.p=p;
+                    in.edge=i;
+                    in.t=t;
+                    in.subjectIndex=-1;
+                    in.clipIndex=-1;
+
+                    crossings.push_back(in);
+                }
+            }
+        }
+
+        // Top edge
+        if(dy!=0)
+        {
+            t=(ymax-a.y)/dy;
+
+            if(t>0 && t<1)
+            {
+                p.x=a.x+t*dx;
+                p.y=ymax;
+
+                if(p.x>=xmin && p.x<=xmax)
+                {
+                    Intersection in;
+                    in.p=p;
+                    in.edge=i;
+                    in.t=t;
+                    in.subjectIndex=-1;
+                    in.clipIndex=-1;
+
+                    crossings.push_back(in);
+                }
+            }
+        }
+    }
+}
+
+// Create subject polygon list
+void makeSubject(Point poly[],int n)
+{
+    for(int i=0;i<n;i++)
+    {
+        Node node;
+        node.p=poly[i];
+        node.pair=-1;
+        node.inter=-1;
+        node.entry=false;
+        node.visited=false;
+
+        subject.push_back(node);
+
+        vector<pair<double,int> > edgeIntersections;
+
+        for(int j=0;j<(int)crossings.size();j++)
+        {
+            if(crossings[j].edge==i)
+            {
+                edgeIntersections.push_back(
+                    make_pair(crossings[j].t,j));
+            }
+        }
+
+        sort(edgeIntersections.begin(),
+             edgeIntersections.end());
+
+        for(int k=0;k<(int)edgeIntersections.size();k++)
+        {
+            int id=edgeIntersections[k].second;
+
+            Point p=crossings[id].p;
+
+            // Determine entering or leaving
+            double t=crossings[id].t+0.00001;
+
+            Point after;
+            after.x=poly[i].x+
+                    t*(poly[(i+1)%n].x-poly[i].x);
+
+            after.y=poly[i].y+
+                    t*(poly[(i+1)%n].y-poly[i].y);
+
+            crossings[id].entry=insideWindow(after);
+
+            Node in;
+            in.p=p;
+            in.pair=-1;
+            in.inter=id;
+            in.entry=crossings[id].entry;
+            in.visited=false;
+
+            crossings[id].subjectIndex=subject.size();
+
+            subject.push_back(in);
+        }
+    }
+
+    for(int i=0;i<(int)subject.size();i++)
+        subject[i].next=(i+1)%subject.size();
+}
+
+// Clip boundary perimeter position
+double perimeterPosition(Point p)
+{
+    double w=xmax-xmin;
+    double h=ymax-ymin;
+
+    // Counter-clockwise boundary
+    if(fabs(p.y-ymin)<0.001)
+        return p.x-xmin;
+
+    if(fabs(p.x-xmax)<0.001)
+        return w+(p.y-ymin);
+
+    if(fabs(p.y-ymax)<0.001)
+        return w+h+(xmax-p.x);
+
+    return 2*w+h+(ymax-p.y);
+}
+
+// Create clipping window boundary list
+void makeClip()
+{
+    double w=xmax-xmin;
+    double h=ymax-ymin;
+
+    // Add clipping window corners
+    Point corners[4]={
+        {xmin,ymin},
+        {xmax,ymin},
+        {xmax,ymax},
+        {xmin,ymax}
+    };
+
+    for(int i=0;i<4;i++)
+    {
+        Node node;
+        node.p=corners[i];
+        node.pair=-1;
+        node.inter=-1;
+        node.entry=false;
+        node.visited=false;
+
+        clip.push_back(node);
+    }
+
+    // Add intersections
+    for(int i=0;i<(int)crossings.size();i++)
+    {
+        Node node;
+        node.p=crossings[i].p;
+        node.pair=crossings[i].subjectIndex;
+        node.inter=i;
+        node.entry=crossings[i].entry;
+        node.visited=false;
+
+        crossings[i].perimeter=
+            perimeterPosition(crossings[i].p);
+
+        crossings[i].clipIndex=clip.size();
+
+        clip.push_back(node);
+
+        subject[crossings[i].subjectIndex].pair=
+            crossings[i].clipIndex;
+    }
+
+    // Sort clipping boundary points
+    sort(clip.begin(),clip.end(),
+        [](Node a,Node b)
+        {
+            return perimeterPosition(a.p)<
+                   perimeterPosition(b.p);
+        });
+
+    // Update pair links after sorting
+    for(int i=0;i<(int)clip.size();i++)
+    {
+        clip[i].next=(i+1)%clip.size();
+
+        if(clip[i].inter!=-1)
+        {
+            int id=clip[i].inter;
+
+            crossings[id].clipIndex=i;
+
+            subject[crossings[id].subjectIndex].pair=i;
+        }
+    }
+}
+
+// Draw polygon
+void drawPolygon(Point p[],int n,int color)
+{
+    if(n<2)
+        return;
+
+    setcolor(color);
+
+    for(int i=0;i<n;i++)
+    {
+        int j=(i+1)%n;
+
+        line((int)p[i].x,(int)p[i].y,
+             (int)p[j].x,(int)p[j].y);
+    }
+}
+
+// Weiler-Atherton traversal
+void traverse()
+{
+    for(int i=0;i<(int)subject.size();i++)
+    {
+        if(subject[i].inter==-1)
+            continue;
+
+        if(!subject[i].entry)
+            continue;
+
+        int id=subject[i].inter;
+
+        if(crossings[id].subjectIndex<0)
+            continue;
+
+        if(subject[i].visited)
+            continue;
+
+        vector<Point> polygon;
+
+        int current=i;
+        int safety=0;
+
+        while(safety++<1000)
+        {
+            // Follow subject polygon
+            while(true)
+            {
+                polygon.push_back(subject[current].p);
+
+                if(subject[current].inter!=-1)
+                {
+                    int k=subject[current].inter;
+
+                    subject[current].visited=true;
+
+                    if(!subject[current].entry)
+                    {
+                        // Leaving intersection
+                        current=subject[current].pair;
+                        break;
+                    }
+                }
+
+                current=subject[current].next;
+
+                if(current==i)
+                    break;
+            }
+
+            if(current==i)
+                break;
+
+            // Follow clipping boundary
+            current=clip[current].next;
+
+            while(true)
+            {
+                polygon.push_back(clip[current].p);
+
+                if(clip[current].inter!=-1)
+                {
+                    int k=clip[current].inter;
+
+                    if(clip[current].entry)
+                    {
+                        // Entering intersection
+                        clip[current].visited=true;
+
+                        current=clip[current].pair;
+
+                        if(current==i)
+                            break;
+
+                        break;
+                    }
+                }
+
+                current=clip[current].next;
+            }
+
+            if(current==i)
+                break;
+        }
+
+        if(polygon.size()>=3)
+            result.push_back(polygon);
+    }
+}
+
+int main()
+{
+    int n;
+
+    cout<<"WEILER-ATHERTON POLYGON CLIPPING\n\n";
+
+    cout<<"Enter xmin ymin xmax ymax: ";
+    cin>>xmin>>ymin>>xmax>>ymax;
+
+    cout<<"Enter number of polygon vertices: ";
+    cin>>n;
+
+    Point poly[100];
+
+    cout<<"Enter polygon points:\n";
+
+    for(int i=0;i<n;i++)
+    {
+        cout<<"Point "<<i+1<<" (x y): ";
+        cin>>poly[i].x>>poly[i].y;
+    }
+
+    // Find intersections
+    findIntersections(poly,n);
+
+    // Create polygon lists
+    makeSubject(poly,n);
+    makeClip();
+
+    // Traverse polygon
+    traverse();
+
+    cout<<"\nIntersection Points:\n";
+
+    for(int i=0;i<(int)crossings.size();i++)
+    {
+        cout<<"("<<crossings[i].p.x<<","
+            <<crossings[i].p.y<<") ";
+
+        if(crossings[i].entry)
+            cout<<"ENTERING\n";
+        else
+            cout<<"LEAVING\n";
+    }
+
+    cout<<"\nNumber of clipped polygons: "
+        <<result.size()<<endl;
+
+    // Graphics
+    int gd=DETECT,gm;
+    initgraph(&gd,&gm,"");
+
+    // Clipping window
+    setcolor(WHITE);
+    rectangle((int)xmin,(int)ymin,
+             (int)xmax,(int)ymax);
+
+    // Original polygon
+    drawPolygon(poly,n,RED);
+
+    // Clipped polygon(s)
+    for(int i=0;i<(int)result.size();i++)
+    {
+        setcolor(GREEN);
+
+        for(int j=0;j<(int)result[i].size();j++)
+        {
+            int k=(j+1)%result[i].size();
+
+            line((int)result[i][j].x,
+                 (int)result[i][j].y,
+                 (int)result[i][k].x,
+                 (int)result[i][k].y);
+        }
+    }
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+input:100 100 300 300
+6
+50 150
+150 50
+350 150
+350 250
+150 350
+50 250
+
+
+13.berizure function
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+int main()
+{
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // Four control points
+    int x0 = 100, y0 = 400;
+    int x1 = 200, y1 = 100;
+    int x2 = 500, y2 = 100;
+    int x3 = 600, y3 = 400;
+
+    // Draw control polygon
+    setcolor(WHITE);
+    line(x0, y0, x1, y1);
+    line(x1, y1, x2, y2);
+    line(x2, y2, x3, y3);
+
+    // Draw control points
+    setcolor(YELLOW);
+    circle(x0, y0, 5);
+    circle(x1, y1, 5);
+    circle(x2, y2, 5);
+    circle(x3, y3, 5);
+
+    // Draw Bezier Curve
+    setcolor(GREEN);
+
+    for (float t = 0; t <= 1; t += 0.001)
+    {
+        float x =
+            pow(1 - t, 3) * x0 +
+            3 * t * pow(1 - t, 2) * x1 +
+            3 * t * t * (1 - t) * x2 +
+            pow(t, 3) * x3;
+
+        float y =
+            pow(1 - t, 3) * y0 +
+            3 * t * pow(1 - t, 2) * y1 +
+            3 * t * t * (1 - t) * y2 +
+            pow(t, 3) * y3;
+
+        putpixel((int)x, (int)y, GREEN);
+    }
+
+    setcolor(WHITE);
+    outtextxy(250, 30, "Cubic Bezier Curve");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+input:int x0 = 100, y0 = 400;
+int x1 = 200, y1 = 100;
+int x2 = 500, y2 = 100;
+int x3 = 600, y3 = 400;
+
+
+
+14.wireframe shape
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+const float PI = 3.1416;
+const int N = 30;
+const int M = 40;
+
+float X[N+1][M+1];
+float Y[N+1][M+1];
+
+float scale = 40;
+
+// 3D to 2D orthographic projection
+void project(float x, float y, float z,
+             int cx, int cy, int &sx, int &sy)
+{
+    sx = cx + (int)((x - y) * scale);
+    sy = cy + (int)((x + y) * scale * 0.5 - z * scale);
+}
+
+// Draw wireframe
+void drawSurface(int cx, int cy, int color)
+{
+    setcolor(color);
+
+    for(int i = 0; i < N; i++)
+    {
+        for(int j = 0; j < M; j++)
+        {
+            line(X[i][j], Y[i][j],
+                 X[i][j+1], Y[i][j+1]);
+
+            line(X[i][j], Y[i][j],
+                 X[i+1][j], Y[i+1][j]);
+        }
+    }
+}
+
+int main()
+{
+    float radius;
+    float a, b, c;
+
+    cout << "Enter sphere radius: ";
+    cin >> radius;
+
+    cout << "Enter ellipsoid a, b, c: ";
+    cin >> a >> b >> c;
+
+    cout << "Enter paraboloid a, b, c: ";
+    cin >> a >> b >> c;
+
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // ---------------- SPHERE ----------------
+
+    for(int i = 0; i <= N; i++)
+    {
+        float phi = PI * i / N;
+
+        for(int j = 0; j <= M; j++)
+        {
+            float theta = 2 * PI * j / M;
+
+            float x = radius * sin(phi) * cos(theta);
+            float y = radius * sin(phi) * sin(theta);
+            float z = radius * cos(phi);
+
+            project(x, y, z, 170, 350,
+                    X[i][j], Y[i][j]);
+        }
+    }
+
+    drawSurface(170, 350, GREEN);
+
+    // ---------------- ELLIPSOID ----------------
+
+    for(int i = 0; i <= N; i++)
+    {
+        float phi = PI * i / N;
+
+        for(int j = 0; j <= M; j++)
+        {
+            float theta = 2 * PI * j / M;
+
+            float x = a * sin(phi) * cos(theta);
+            float y = b * sin(phi) * sin(theta);
+            float z = c * cos(phi);
+
+            project(x, y, z, 500, 350,
+                    X[i][j], Y[i][j]);
+        }
+    }
+
+    drawSurface(500, 350, YELLOW);
+
+    // ---------------- PARABOLOID ----------------
+
+    for(int i = 0; i <= N; i++)
+    {
+        float r = (float)i / N;
+
+        for(int j = 0; j <= M; j++)
+        {
+            float theta = 2 * PI * j / M;
+
+            float x = a * r * cos(theta);
+            float y = b * r * sin(theta);
+            float z = c * r * r;
+
+            project(x, y, z, 830, 350,
+                    X[i][j], Y[i][j]);
+        }
+    }
+
+    drawSurface(830, 350, LIGHTBLUE);
+
+    // Titles
+    setcolor(WHITE);
+    outtextxy(130, 50, (char*)"Sphere");
+    outtextxy(440, 50, (char*)"Ellipsoid");
+    outtextxy(770, 50, (char*)"Paraboloid");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+input:
+Enter sphere radius: 2
+
+Enter ellipsoid a, b, c: 2 1.5 1
+
+Enter paraboloid a, b, c: 2 1.5 2
+
+
+15.bspline CURVE
+
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+const int MAX = 20;
+
+int n;
+int px[MAX], py[MAX];
+
+float U[50];
+
+int degree;
+int order;
+
+// Cox-de Boor recursive basis function
+float basis(int i, int p, float t)
+{
+    if(p == 0)
+    {
+        if(U[i] <= t && t < U[i+1])
+            return 1;
+
+        return 0;
+    }
+
+    float left = 0, right = 0;
+
+    float d1 = U[i+p] - U[i];
+    float d2 = U[i+p+1] - U[i+1];
+
+    if(d1 != 0)
+        left = (t - U[i]) / d1 * basis(i, p-1, t);
+
+    if(d2 != 0)
+        right = (U[i+p+1] - t) / d2 * basis(i+1, p-1, t);
+
+    return left + right;
+}
+
+// Create uniform clamped knot vector
+void makeKnots()
+{
+    int total = n + degree + 1;
+
+    for(int i = 0; i <= degree; i++)
+        U[i] = 0;
+
+    for(int i = n; i < total; i++)
+        U[i] = 1;
+
+    for(int i = degree+1; i < n; i++)
+        U[i] = (float)(i-degree) / (n-degree);
+}
+
+// Draw B-spline curve
+void drawCurve(int k, int color)
+{
+    order = k;
+    degree = order - 1;
+
+    makeKnots();
+
+    setcolor(color);
+
+    int oldX = 0, oldY = 0;
+    bool first = true;
+
+    for(float t = 0; t < 1; t += 0.002)
+    {
+        float x = 0, y = 0;
+
+        for(int i = 0; i < n; i++)
+        {
+            float b = basis(i, degree, t);
+
+            x += b * px[i];
+            y += b * py[i];
+        }
+
+        if(!first)
+            line(oldX, oldY, (int)x, (int)y);
+
+        oldX = (int)x;
+        oldY = (int)y;
+
+        first = false;
+    }
+
+    // Draw final endpoint
+    float x = 0, y = 0;
+
+    for(int i = 0; i < n; i++)
+    {
+        float b = basis(i, degree, 0.99999);
+
+        x += b * px[i];
+        y += b * py[i];
+    }
+
+    line(oldX, oldY, (int)x, (int)y);
+}
+
+int main()
+{
+    int k;
+
+    cout << "Enter number of control points (4-20): ";
+    cin >> n;
+
+    if(n < 4 || n > MAX)
+    {
+        cout << "Invalid number of points!";
+        return 0;
+    }
+
+    cout << "Enter control points (x y):\n";
+
+    for(int i = 0; i < n; i++)
+    {
+        cout << "P" << i << ": ";
+        cin >> px[i] >> py[i];
+    }
+
+    cout << "Enter B-spline order k (2 to " << n << "): ";
+    cin >> k;
+
+    if(k < 2 || k > n)
+    {
+        cout << "Invalid order!";
+        return 0;
+    }
+
+    int k2;
+
+    if(k < n)
+        k2 = k + 1;
+    else
+        k2 = k - 1;
+
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // Draw control polygon
+    setcolor(WHITE);
+
+    for(int i = 0; i < n-1; i++)
+    {
+        line(px[i], py[i], px[i+1], py[i+1]);
+    }
+
+    // Draw control points
+    setcolor(YELLOW);
+
+    for(int i = 0; i < n; i++)
+    {
+        circle(px[i], py[i], 5);
+    }
+
+    // First B-spline
+    drawCurve(k, GREEN);
+
+    // Second B-spline with different order
+    drawCurve(k2, LIGHTBLUE);
+
+    // Labels
+    setcolor(WHITE);
+
+    outtextxy(20, 20, (char*)"B-Spline Curve");
+
+    outtextxy(20, 45, (char*)"Green: Order k");
+    outtextxy(20, 65, (char*)"Light Blue: Different order");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+input:
+Enter number of control points (4-20): 5
+
+Enter control points (x y):
+P0: 100 400
+P1: 200 150
+P2: 350 350
+P3: 500 100
+P4: 650 400
+
+Enter B-spline order k (2 to 5): 3
+
+16.z-buffer
+
+#include <graphics.h>
+#include <iostream>
+using namespace std;
+
+const int W = 800;
+const int H = 600;
+
+float zbuffer[W][H];
+int framebuffer[W][H];
+
+// Draw triangle using Z-buffer
+void drawTriangle(int x1, int y1, float z1,
+                 int x2, int y2, float z2,
+                 int x3, int y3, float z3,
+                 int color)
+{
+    float denominator =
+        (y2-y3)*(x1-x3) + (x3-x2)*(y1-y3);
+
+    if(denominator == 0)
+        return;
+
+    int minX = x1;
+    if(x2 < minX) minX = x2;
+    if(x3 < minX) minX = x3;
+
+    int maxX = x1;
+    if(x2 > maxX) maxX = x2;
+    if(x3 > maxX) maxX = x3;
+
+    int minY = y1;
+    if(y2 < minY) minY = y2;
+    if(y3 < minY) minY = y3;
+
+    int maxY = y1;
+    if(y2 > maxY) maxY = y2;
+    if(y3 > maxY) maxY = y3;
+
+    if(minX < 0) minX = 0;
+    if(minY < 0) minY = 0;
+    if(maxX >= W) maxX = W-1;
+    if(maxY >= H) maxY = H-1;
+
+    for(int y = minY; y <= maxY; y++)
+    {
+        for(int x = minX; x <= maxX; x++)
+        {
+            float w1 =
+                ((y2-y3)*(x-x3) + (x3-x2)*(y-y3))
+                / denominator;
+
+            float w2 =
+                ((y3-y1)*(x-x3) + (x1-x3)*(y-y3))
+                / denominator;
+
+            float w3 = 1 - w1 - w2;
+
+            // Check whether pixel is inside triangle
+            if(w1 >= 0 && w2 >= 0 && w3 >= 0)
+            {
+                // Interpolate depth
+                float z = w1*z1 + w2*z2 + w3*z3;
+
+                // Z-buffer test
+                if(z < zbuffer[x][y])
+                {
+                    zbuffer[x][y] = z;
+                    framebuffer[x][y] = color;
+                }
+            }
+        }
+    }
+}
+
+int main()
+{
+    int gd = DETECT, gm;
+
+    // Triangle 1 input
+    int x1, y1, x2, y2, x3, y3;
+    float z1, z2, z3;
+
+    // Triangle 2 input
+    int x4, y4, x5, y5, x6, y6;
+    float z4, z5, z6;
+
+    cout << "Enter Triangle 1 points (x y z):\n";
+    cin >> x1 >> y1 >> z1;
+    cin >> x2 >> y2 >> z2;
+    cin >> x3 >> y3 >> z3;
+
+    cout << "Enter Triangle 2 points (x y z):\n";
+    cin >> x4 >> y4 >> z4;
+    cin >> x5 >> y5 >> z5;
+    cin >> x6 >> y6 >> z6;
+
+    // Initialize Z-buffer and frame buffer
+    for(int x = 0; x < W; x++)
+    {
+        for(int y = 0; y < H; y++)
+        {
+            zbuffer[x][y] = 999999;
+            framebuffer[x][y] = BLACK;
+        }
+    }
+
+    // Render two overlapping triangles
+    drawTriangle(x1,y1,z1, x2,y2,z2, x3,y3,z3, RED);
+
+    drawTriangle(x4,y4,z4, x5,y5,z5, x6,y6,z6, BLUE);
+
+    initgraph(&gd, &gm, "");
+
+    // Display frame buffer
+    for(int x = 0; x < W; x++)
+    {
+        for(int y = 0; y < H; y++)
+        {
+            if(framebuffer[x][y] != BLACK)
+                putpixel(x, y, framebuffer[x][y]);
+        }
+    }
+
+    setcolor(WHITE);
+    outtextxy(20, 20, (char*)"Z-Buffer Hidden Surface Removal");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+input:
+Enter Triangle 1 points (x y z):
+150 150 5
+500 150 5
+300 450 5
+
+Enter Triangle 2 points (x y z):
+250 200 2
+600 200 2
+400 500 2
+
+
+17.scan line
+
+
+#include <graphics.h>
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+const int MAX = 50;
+
+struct Edge
+{
+    int yMax;
+    float x;
+    float invSlope;
+    int yMin;
+};
+
+Edge ET[MAX];
+Edge AET[MAX];
+
+int main()
+{
+    int n;
+    int x[MAX], y[MAX];
+
+    cout << "Enter number of polygon vertices: ";
+    cin >> n;
+
+    cout << "Enter polygon points (x y):\n";
+
+    for(int i = 0; i < n; i++)
+    {
+        cout << "Point " << i+1 << ": ";
+        cin >> x[i] >> y[i];
+    }
+
+    int edgeCount = 0;
+    int minY = y[0];
+    int maxY = y[0];
+
+    // Build Edge Table
+    for(int i = 0; i < n; i++)
+    {
+        int j = (i + 1) % n;
+
+        int x1 = x[i];
+        int y1 = y[i];
+
+        int x2 = x[j];
+        int y2 = y[j];
+
+        if(y1 == y2)
+            continue;  // Ignore horizontal edges
+
+        // Make first point lower
+        if(y1 > y2)
+        {
+            int temp;
+
+            temp = x1;
+            x1 = x2;
+            x2 = temp;
+
+            temp = y1;
+            y1 = y2;
+            y2 = temp;
+        }
+
+        ET[edgeCount].yMin = y1;
+        ET[edgeCount].yMax = y2;
+
+        ET[edgeCount].x = x1;
+
+        ET[edgeCount].invSlope =
+            (float)(x2 - x1) / (y2 - y1);
+
+        edgeCount++;
+
+        if(y1 < minY) minY = y1;
+        if(y2 > maxY) maxY = y2;
+    }
+
+    // Sort ET according to yMin
+    for(int i = 0; i < edgeCount-1; i++)
+    {
+        for(int j = i+1; j < edgeCount; j++)
+        {
+            if(ET[i].yMin > ET[j].yMin)
+            {
+                Edge temp = ET[i];
+                ET[i] = ET[j];
+                ET[j] = temp;
+            }
+        }
+    }
+
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // Draw polygon boundary
+    setcolor(WHITE);
+
+    for(int i = 0; i < n; i++)
+    {
+        int j = (i+1) % n;
+
+        line(x[i], y[i], x[j], y[j]);
+    }
+
+    int aetCount = 0;
+    int index = 0;
+
+    // Scan line by scan line
+    for(int scanY = minY; scanY < maxY; scanY++)
+    {
+        // Add edges to AET
+        while(index < edgeCount &&
+              ET[index].yMin == scanY)
+        {
+            AET[aetCount] = ET[index];
+            aetCount++;
+
+            index++;
+        }
+
+        // Remove edges whose yMax is reached
+        for(int i = 0; i < aetCount; i++)
+        {
+            if(AET[i].yMax == scanY)
+            {
+                for(int j = i; j < aetCount-1; j++)
+                {
+                    AET[j] = AET[j+1];
+                }
+
+                aetCount--;
+                i--;
+            }
+        }
+
+        // Sort AET by current x
+        for(int i = 0; i < aetCount-1; i++)
+        {
+            for(int j = i+1; j < aetCount; j++)
+            {
+                if(AET[i].x > AET[j].x)
+                {
+                    Edge temp = AET[i];
+                    AET[i] = AET[j];
+                    AET[j] = temp;
+                }
+            }
+        }
+
+        // Fill between pairs of intersections
+        setcolor(GREEN);
+
+        for(int i = 0; i < aetCount-1; i += 2)
+        {
+            int xLeft = (int)ceil(AET[i].x);
+            int xRight = (int)ceil(AET[i+1].x) - 1;
+
+            line(xLeft, scanY, xRight, scanY);
+        }
+
+        // Update x for next scan line
+        for(int i = 0; i < aetCount; i++)
+        {
+            AET[i].x += AET[i].invSlope;
+        }
+    }
+
+    // Draw boundary again
+    setcolor(WHITE);
+
+    for(int i = 0; i < n; i++)
+    {
+        int j = (i+1) % n;
+
+        line(x[i], y[i], x[j], y[j]);
+    }
+
+    setcolor(WHITE);
+    outtextxy(20, 20, (char*)"Scan-Line Polygon Filling");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+input:
+Enter number of polygon vertices: 5
+
+Point 1: 200 150
+Point 2: 400 100
+Point 3: 600 250
+Point 4: 450 450
+Point 5: 150 350
+
+
+18.subdivission
+
+#include <graphics.h>
+#include <iostream>
+#include <conio.h>
+using namespace std;
+
+const int W = 800;
+const int H = 600;
+const int MAXP = 5;
+const int MAXV = 10;
+
+struct Point
+{
+    int x, y;
+};
+
+struct Polygon
+{
+    int n;
+    Point p[MAXV];
+    float z;
+
+    int minX, maxX;
+    int minY, maxY;
+    int color;
+};
+
+Polygon poly[MAXP];
+
+float zbuffer[W][H];
+int framebuffer[W][H];
+
+int polygonCount;
+
+// Classify polygon against screen region
+int classify(int x1, int y1, int x2, int y2,
+             Polygon p)
+{
+    // Disjoint
+    if(p.maxX < x1 || p.minX > x2 ||
+       p.maxY < y1 || p.minY > y2)
+    {
+        return 0;
+    }
+
+    // Polygon surrounds region
+    if(p.minX <= x1 && p.maxX >= x2 &&
+       p.minY <= y1 && p.maxY >= y2)
+    {
+        return 1;
+    }
+
+    // Polygon contained in region
+    if(p.minX >= x1 && p.maxX <= x2 &&
+       p.minY >= y1 && p.maxY <= y2)
+    {
+        return 2;
+    }
+
+    // Intersecting
+    return 3;
+}
+
+// Point inside polygon test
+bool insidePolygon(float x, float y, Polygon p)
+{
+    bool inside = false;
+
+    for(int i = 0, j = p.n-1; i < p.n; j = i++)
+    {
+        if(((p.p[i].y > y) != (p.p[j].y > y)) &&
+           (x < (float)(p.p[j].x-p.p[i].x) *
+           (y-p.p[i].y) /
+           (p.p[j].y-p.p[i].y) + p.p[i].x))
+        {
+            inside = !inside;
+        }
+    }
+
+    return inside;
+}
+
+// Recursive area subdivision
+void warnock(int x1, int y1, int x2, int y2)
+{
+    bool visibleArea = false;
+
+    // Check polygon classifications
+    for(int i = 0; i < polygonCount; i++)
+    {
+        int type = classify(x1, y1, x2, y2, poly[i]);
+
+        if(type != 0)
+            visibleArea = true;
+    }
+
+    // All polygons are disjoint
+    if(!visibleArea)
+        return;
+
+    // Stop when region becomes one pixel
+    if(x1 == x2 && y1 == y2)
+    {
+        float px = x1 + 0.5;
+        float py = y1 + 0.5;
+
+        for(int i = 0; i < polygonCount; i++)
+        {
+            if(insidePolygon(px, py, poly[i]))
+            {
+                if(poly[i].z < zbuffer[x1][y1])
+                {
+                    zbuffer[x1][y1] = poly[i].z;
+                    framebuffer[x1][y1] = poly[i].color;
+                }
+            }
+        }
+
+        return;
+    }
+
+    int midX = (x1 + x2) / 2;
+    int midY = (y1 + y2) / 2;
+
+    // Divide into four quadrants
+    if(x1 <= midX && y1 <= midY)
+        warnock(x1, y1, midX, midY);
+
+    if(midX+1 <= x2 && y1 <= midY)
+        warnock(midX+1, y1, x2, midY);
+
+    if(x1 <= midX && midY+1 <= y2)
+        warnock(x1, midY+1, midX, y2);
+
+    if(midX+1 <= x2 && midY+1 <= y2)
+        warnock(midX+1, midY+1, x2, y2);
+}
+
+int main()
+{
+    cout << "Enter number of polygons (2-5): ";
+    cin >> polygonCount;
+
+    if(polygonCount < 2 || polygonCount > MAXP)
+    {
+        cout << "Invalid polygon count!";
+        return 0;
+    }
+
+    int colors[MAXP] = {RED, GREEN, BLUE, YELLOW, CYAN};
+
+    // Input polygons
+    for(int i = 0; i < polygonCount; i++)
+    {
+        cout << "\nPolygon " << i+1 << endl;
+
+        cout << "Enter number of vertices (3-10): ";
+        cin >> poly[i].n;
+
+        if(poly[i].n < 3 || poly[i].n > MAXV)
+        {
+            cout << "Invalid vertex count!";
+            return 0;
+        }
+
+        poly[i].minX = W;
+        poly[i].maxX = 0;
+        poly[i].minY = H;
+        poly[i].maxY = 0;
+
+        cout << "Enter vertices (x y):\n";
+
+        for(int j = 0; j < poly[i].n; j++)
+        {
+            cin >> poly[i].p[j].x
+                >> poly[i].p[j].y;
+
+            if(poly[i].p[j].x < poly[i].minX)
+                poly[i].minX = poly[i].p[j].x;
+
+            if(poly[i].p[j].x > poly[i].maxX)
+                poly[i].maxX = poly[i].p[j].x;
+
+            if(poly[i].p[j].y < poly[i].minY)
+                poly[i].minY = poly[i].p[j].y;
+
+            if(poly[i].p[j].y > poly[i].maxY)
+                poly[i].maxY = poly[i].p[j].y;
+        }
+
+        cout << "Enter depth z: ";
+        cin >> poly[i].z;
+
+        poly[i].color = colors[i];
+    }
+
+    // Initialize buffers
+    for(int x = 0; x < W; x++)
+    {
+        for(int y = 0; y < H; y++)
+        {
+            zbuffer[x][y] = 999999;
+            framebuffer[x][y] = BLACK;
+        }
+    }
+
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+
+    // Apply Warnock algorithm
+    warnock(0, 0, W-1, H-1);
+
+    // Display frame buffer
+    for(int x = 0; x < W; x++)
+    {
+        for(int y = 0; y < H; y++)
+        {
+            if(framebuffer[x][y] != BLACK)
+            {
+                putpixel(x, y, framebuffer[x][y]);
+            }
+        }
+    }
+
+    setcolor(WHITE);
+    outtextxy(20, 20,
+              (char*)"Warnock Area Subdivision");
+
+    getch();
+    closegraph();
+
+    return 0;
+}
+
+
+input:
+Enter number of polygons (2-5): 2
+
+Polygon 1
+Enter number of vertices (3-10): 4
+100 100
+500 100
+500 400
+100 400
+Enter depth z: 5
+
+Polygon 2
+Enter number of vertices (3-10): 4
+300 200
+650 200
+650 500
+300 500
+Enter depth z: 2
